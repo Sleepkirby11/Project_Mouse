@@ -31,11 +31,16 @@ public class BasicEnemyMove : MonoBehaviour
     public float detectionRadius = 6f; // 감지 범위
     public LayerMask targetLayer;      // 타겟 레이어
 
+    [Header("벽 감지 설정")]
+    public float wallCheckDistance = 0.2f; // 앞쪽 벽 감지 거리
+    public LayerMask wallLayer;            // 벽으로 인식할 레이어 (미설정 시 Ground, Wall)
+
     private Transform myTransform;
     private Transform targetTransform;
     private Vector3 startPosition;
     private Vector3 patrolTarget;
     private float detectionRadiusSqr;
+    private float lastWallTurnTime = -1f;
 
     private Animator animator;
     private static readonly int IsMoving = Animator.StringToHash("IsMoving");   
@@ -44,6 +49,7 @@ public class BasicEnemyMove : MonoBehaviour
     private WaitForSeconds scanIntervalWFS;
     private EnemyStatus enemyStatus;
     private Rigidbody2D rb;
+    private Collider2D col;
     private BasicEnemyAttack enemyAttack;
 
     #endregion
@@ -60,7 +66,13 @@ public class BasicEnemyMove : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         enemyStatus = GetComponent<EnemyStatus>();
         rb = GetComponent<Rigidbody2D>();
+        col = GetComponent<Collider2D>();
         enemyAttack = GetComponent<BasicEnemyAttack>();
+
+        if (wallLayer.value == 0)
+        {
+            wallLayer = LayerMask.GetMask("Ground", "Wall");
+        }
     }
 
     private void Start()
@@ -201,6 +213,18 @@ public class BasicEnemyMove : MonoBehaviour
         }
 
         float dirX = direction > 0 ? 1f : -1f;
+
+        if (Time.time - lastWallTurnTime >= 0.2f && IsWallAhead(dirX))
+        {
+            lastWallTurnTime = Time.time;
+            SetOppositePatrolTarget(-dirX);
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+            return;
+        }
+
         if (rb != null)
         {
             rb.linearVelocity = new Vector2(dirX * moveSpeed * 0.6f, rb.linearVelocity.y);
@@ -294,11 +318,60 @@ public class BasicEnemyMove : MonoBehaviour
         patrolTarget = new Vector3(startPosition.x + randomX, myTransform.position.y, myTransform.position.z); 
     }
 
+    private void SetOppositePatrolTarget(float oppositeDir) // 벽 감지 시 반대 방향으로 목표 재설정
+    {
+        float minOffset = Mathf.Min(1f, patrolRange);
+        float step = Random.Range(minOffset, patrolRange);
+        float rawTargetX = myTransform.position.x + oppositeDir * step;
+
+        float minX = startPosition.x - patrolRange;
+        float maxX = startPosition.x + patrolRange;
+        float clampedX = Mathf.Clamp(rawTargetX, minX, maxX);
+
+        // 스폰 위치가 벽에 너무 가까워 클램프 시 제자리/벽 방향이 되면 클램프 없이 반대쪽으로 이동
+        if ((oppositeDir > 0f && clampedX <= myTransform.position.x) ||
+            (oppositeDir < 0f && clampedX >= myTransform.position.x))
+        {
+            clampedX = rawTargetX;
+        }
+
+        patrolTarget = new Vector3(clampedX, myTransform.position.y, myTransform.position.z);
+    }
+
+    private bool IsWallAhead(float dirX)
+    {
+        if (wallLayer.value == 0)
+        {
+            return false;
+        }
+
+        if (col != null)
+        {
+            Vector2 origin = (Vector2)col.bounds.center + Vector2.right * (dirX * col.bounds.extents.x);
+            Vector2 boxSize = new Vector2(0.1f, col.bounds.size.y * 0.6f);
+            RaycastHit2D hit = Physics2D.BoxCast(origin, boxSize, 0f, Vector2.right * dirX, wallCheckDistance, wallLayer);
+            return hit.collider != null;
+        }
+
+        return Physics2D.Raycast(myTransform.position, Vector2.right * dirX, 0.5f + wallCheckDistance, wallLayer).collider != null;
+    }
+
     // 감지 범위 시각화
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, detectionRadius);
+
+        float dirX = isFacingRight ? 1f : -1f;
+        Collider2D gizmoCol = col != null ? col : GetComponent<Collider2D>();
+        if (gizmoCol != null)
+        {
+            Vector3 origin = gizmoCol.bounds.center + Vector3.right * (dirX * gizmoCol.bounds.extents.x);
+            Vector3 center = origin + Vector3.right * (dirX * wallCheckDistance * 0.5f);
+            Vector3 size = new Vector3(0.1f + wallCheckDistance, gizmoCol.bounds.size.y * 0.6f, 0.01f);
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireCube(center, size);
+        }
     }
 
     #endregion
