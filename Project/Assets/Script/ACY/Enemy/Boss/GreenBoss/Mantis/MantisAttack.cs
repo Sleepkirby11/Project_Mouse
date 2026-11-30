@@ -33,6 +33,7 @@ public class MantisAttack : MonoBehaviour, IHitReaction
     [SerializeField] private Transform firePoint;
 
     private MantisMove movement;
+    private EnemyStatus enemyStatus;
     private Animator anim;
     private Transform player;
     private float meleeRange;
@@ -51,6 +52,7 @@ public class MantisAttack : MonoBehaviour, IHitReaction
     private void Start()
     {
         movement = GetComponent<MantisMove>();
+        enemyStatus = GetComponent<EnemyStatus>();
         anim = GetComponentInChildren<Animator>();
         
         GameObject playerObj = GameObject.FindWithTag("Player");
@@ -89,6 +91,11 @@ public class MantisAttack : MonoBehaviour, IHitReaction
 
     private void Update()
     {
+        if (enemyStatus != null && enemyStatus.isStunned)
+        {
+            return;
+        }
+
         // 쿨타임 감소
         if (meleeTimer > 0f) meleeTimer -= Time.deltaTime;
         if (rangedTimer > 0f) rangedTimer -= Time.deltaTime;

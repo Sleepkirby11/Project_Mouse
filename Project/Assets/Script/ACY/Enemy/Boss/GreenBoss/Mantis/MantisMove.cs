@@ -24,6 +24,7 @@ public class MantisMove : MonoBehaviour
     private Rigidbody2D rb;
     private Animator anim;
     private MantisAttack attack;
+    private EnemyStatus enemyStatus;
 
     private float currentDistToPlayer; // Update와 FixedUpdate 공유용
     private bool wasMoving;
@@ -38,6 +39,7 @@ public class MantisMove : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponentInChildren<Animator>();
         attack = GetComponent<MantisAttack>();
+        enemyStatus = GetComponent<EnemyStatus>();
 
         if (playerTransform == null)
         {
@@ -53,6 +55,15 @@ public class MantisMove : MonoBehaviour
 
     private void Update()
     {
+        if (enemyStatus != null && enemyStatus.isStunned)
+        {
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+            return;
+        }
+
         if (playerTransform == null) return;
 
         if (flipCooldownTimer > 0f) flipCooldownTimer -= Time.deltaTime;
@@ -66,6 +77,15 @@ public class MantisMove : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (enemyStatus != null && enemyStatus.isStunned)
+        {
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+            return;
+        }
+
         if (playerTransform == null) return;
 
         HandleMovement(currentDistToPlayer);
