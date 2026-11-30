@@ -147,13 +147,18 @@ public class UI : MonoBehaviour
         {
             playerStatus = targetStatus;
             EnsurePlayerHudStyler();
-            if (playerHudStyler != null && playerStatus.MaxHP > 0)
+            if (playerHudStyler != null)
             {
-                playerHudStyler.SetHPImmediate(playerStatus.HP / playerStatus.MaxHP);
+                if (playerStatus.MaxHP > 0)
+                {
+                    playerHudStyler.SetHPImmediate(playerStatus.HP / playerStatus.MaxHP);
+                }
+                playerHudStyler.ClearInkBursts();
             }
             UpdateHPBar();
             UpdateCoolTimeBar();
             UpdateInkBar();
+            UpdateSpedialInkBar();
         }
     }
 
@@ -586,6 +591,11 @@ public class UI : MonoBehaviour
     public void UpdateSpedialInkBar()
     {
         if (specialInkSlider != null && playerStatus != null) specialInkSlider.value = playerStatus.specialInk / playerStatus.maxSpecialInk;
+    }
+
+    public void PlayInkSpendBurst(bool isSpecial, float fromRatio, float toRatio)
+    {
+        EnsurePlayerHudStyler()?.PlayInkSpendBurst(isSpecial, fromRatio, toRatio);
     }
 
     //대화에 필요한 Action
