@@ -598,8 +598,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: caf6016f245b8b841ba38078f57bbe61, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHp: 100
-  hp: 100
+  maxHp: 50
+  hp: 50
   maxInk: 15
   ink: 0
   maxSpecialInk: 7.5

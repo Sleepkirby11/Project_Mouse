@@ -308,15 +308,22 @@ public class PlayerInputScript : MonoBehaviour
 
             if (canStart)
             {
+                float prevRatio;
+                float afterRatio;
                 if (player.isSkill)
                 {
+                    prevRatio = player.status.maxSpecialInk > 0f ? player.status.specialInk / player.status.maxSpecialInk : 0f;
                     player.status.specialInk = Mathf.Max(0f, player.status.specialInk - player.status.LeftClickSkillInkCost);
+                    afterRatio = player.status.maxSpecialInk > 0f ? player.status.specialInk / player.status.maxSpecialInk : 0f;
                 }
                 else
                 {
+                    prevRatio = player.status.maxInk > 0f ? player.status.ink / player.status.maxInk : 0f;
                     player.status.ink = Mathf.Max(0f, player.status.ink - player.status.LeftClickInkCost);
+                    afterRatio = player.status.maxInk > 0f ? player.status.ink / player.status.maxInk : 0f;
                 }
                 player.InkUIUpdate();
+                TriggerInkClickBurst(player.isSkill, prevRatio, afterRatio);
 
                 //초기화 (앞으로 그릴 새 선에만 현재 스탠스 색상 적용)
                 player.cursorObject.transform.position = player.mouse.transform.position;
@@ -491,8 +498,11 @@ public class PlayerInputScript : MonoBehaviour
             if (player.status.specialInk > 3
                 && player.status.specialInk >= player.status.RightClickInkCost)
             {
+                float prevRatio = player.status.maxSpecialInk > 0f ? player.status.specialInk / player.status.maxSpecialInk : 0f;
                 player.status.specialInk = Mathf.Max(0f, player.status.specialInk - player.status.RightClickInkCost);
+                float afterRatio = player.status.maxSpecialInk > 0f ? player.status.specialInk / player.status.maxSpecialInk : 0f;
                 player.InkUIUpdate();
+                TriggerInkClickBurst(true, prevRatio, afterRatio);
 
                 //초기화 (앞으로 그릴 새 선에만 현재 스탠스 색상 적용)
                 player.groundLine.transform.position = player.mouse.transform.position;
@@ -508,6 +518,13 @@ public class PlayerInputScript : MonoBehaviour
         {
             player.ActiveAttack(player.groundCursor);
         }
+    }
+
+    private static void TriggerInkClickBurst(bool isSpecial, float prevRatio, float afterRatio)
+    {
+        if (prevRatio <= afterRatio + 0.0001f) return;
+        UI.Instance?.PlayInkSpendBurst(isSpecial, prevRatio, afterRatio);
+        InkCursorGauge.NotifyClickSpendBurst(isSpecial, prevRatio, afterRatio);
     }
 
 
