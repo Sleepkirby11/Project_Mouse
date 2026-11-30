@@ -651,7 +651,7 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
 
             if (!enteredDeathState)
             {
-                if (!inTransition && current.fullPathHash != initialStateHash)
+                if (!inTransition && current.fullPathHash != initialStateHash && !IsNonDeathFallbackState(current))
                 {
                     enteredDeathState = true;
                     deathStateHash = current.fullPathHash;
@@ -675,6 +675,14 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
         }
 
         Destroy(gameObject);
+    }
+
+    private static bool IsNonDeathFallbackState(AnimatorStateInfo state)
+    {
+        return state.IsName("Idle") || state.IsName("idle")
+            || state.IsName("Walk") || state.IsName("Move")
+            || state.IsName("Hurt") || state.IsName("Backstep")
+            || state.IsName("Attack") || state.IsName("Attack1");
     }
 
     private void StartBossDeathSequence()
