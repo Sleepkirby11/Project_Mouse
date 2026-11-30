@@ -190,8 +190,15 @@ public class UI : MonoBehaviour
         if (hpSlider != null && playerStatus != null)
         {
             float ratio = playerStatus.MaxHP > 0 ? playerStatus.HP / playerStatus.MaxHP : 0f;
-            hpSlider.value = ratio;
-            EnsurePlayerHudStyler()?.NotifyHPChanged(ratio);
+            PlayerHudStyler styler = EnsurePlayerHudStyler();
+            if (styler != null)
+            {
+                styler.NotifyHPChanged(ratio);
+            }
+            else
+            {
+                hpSlider.value = ratio;
+            }
         }
     }
 
