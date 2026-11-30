@@ -176,11 +176,16 @@ public class Player : MonoBehaviour
         {
             Move();
         }
+        else if(!isCanMove && status.CanMove)
+        {
+            if(rigid.linearVelocityX < speed
+            && rigid.linearVelocityX > -speed)
+                isCanMove = true;
+        }
         else if (!status.CanMove && !status.IsPossessed && !status.IsKnockbacked && !status.IsBound)
         {
             rigid.linearVelocityX = 0;
         }
-
         if (cursor.isMove == true)
             Attack(cursor);
         if (groundCursor.isMove == true)
@@ -294,6 +299,7 @@ public class Player : MonoBehaviour
                 JumpAnimUpdate(false);
                 anim.SetBool("IsFalling", false);
                 DashParticleEnd();
+                DashLine();
                 return;
             }
             else if (jumpCount == 2) //Falling 상태 중 점프 카운트 조정
@@ -327,33 +333,43 @@ public class Player : MonoBehaviour
     //잉크 소모량 계산 및 공격 발동
     void Attack(Paint cursor)
     {
+        bool isGround = (cursor == groundCursor);
+        bool isSkillAttack = !isGround && isSkill;
+
         if (cursor.isMove && usedInk != cursor.lastLength)
         {
             float costScale = status.drawInkCostMultiplier;
 
-            //스킬 | 커서 | 일반 공격 종류 걸러내기
-            if (isSkill)
-                status.specialInk -= cursor.lastLength * 0.25f * costScale;
-            else if (groundCursor.isMove)
+            // 우클릭(발판) / 좌클릭 스킬 / 좌클릭 일반 공격을 명확히 분리
+            if (isGround)
                 status.specialInk -= cursor.lastLength * costScale;
+            else if (isSkillAttack)
+                status.specialInk -= cursor.lastLength * 0.25f * costScale;
             else
                 status.ink -= cursor.lastLength * costScale;
+
             InkUIUpdate();
             usedInk = 0;
             cursor.lastLength = 0;
         }
 
-        if (status.ink <= 0)
+        if (isGround || isSkillAttack)
         {
-            status.ink = 0;
-            ActiveAttack(cursor);
-            return;
+            if (status.specialInk <= 0)
+            {
+                status.specialInk = 0;
+                ActiveAttack(cursor);
+                return;
+            }
         }
-        else if (status.specialInk <= 0)
+        else
         {
-            status.specialInk = 0;
-            ActiveAttack(cursor);
-            return;
+            if (status.ink <= 0)
+            {
+                status.ink = 0;
+                ActiveAttack(cursor);
+                return;
+            }
         }
     }
 
@@ -379,16 +395,12 @@ public class Player : MonoBehaviour
     //공격 발동
     public void ActiveAttack(Paint cursor)
     {
-        bool isGroundCursor = false;
-        if (cursor.gameObject.CompareTag("Ground"))
-        {
-            isGroundCursor = true;
-        }
+        bool isGroundCursor = (cursor == groundCursor) || cursor.gameObject.CompareTag("Ground");
 
         //발동, Collider 입히기
         cursor.isMove = false;
         cursor.lifeTime = 0.5f;
-        cursor.isSkill = isSkill;
+        cursor.isSkill = !isGroundCursor && isSkill;
 
         //isTrigger = 여기선 공격인가에 대한 여부
         if (cursor.gameObject.GetComponent<EdgeCollider2D>().isTrigger == true)
@@ -399,10 +411,8 @@ public class Player : MonoBehaviour
         cursor.SetColliderPointsFromTrail();
 
 
-        //후처리
-        if (isGroundCursor)
-            isGroundCursor = false;
-        if (isSkill)
+        //후처리 (스킬은 좌클릭 공격 선을 발동했을 때만 소모)
+        if (!isGroundCursor && isSkill)
         {
             status.currentCoolTime = 0;
             SkillBool(false);

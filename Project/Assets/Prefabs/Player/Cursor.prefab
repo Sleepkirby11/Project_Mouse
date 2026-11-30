@@ -79,7 +79,7 @@ TrailRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 201
+  m_SortingOrder: 500
   m_Time: 1
   m_PreviewTimeScale: 1
   m_Parameters:
@@ -204,7 +204,6 @@ EdgeCollider2D:
   m_AdjacentEndPoint: {x: 0, y: 0}
   m_UseAdjacentStartPoint: 0
   m_UseAdjacentEndPoint: 0
-
 --- !u!114 &7194028561349021871
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -232,3 +231,10 @@ MonoBehaviour:
   solidifyRatio: 0.16
   vaporizeStartRatio: 0.56
   vaporEmitRate: 55
+  enableGroundShading: 1
+  groundHighlightOffset: 0.11
+  groundShadowOffset: -0.11
+  groundHighlightWidthRatio: 0.34
+  groundShadowWidthRatio: 1.08
+  groundHighlightTint: 0.72
+  groundShadowDarken: 0.62

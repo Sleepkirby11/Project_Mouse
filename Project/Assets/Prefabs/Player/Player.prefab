@@ -738,7 +738,8 @@ MonoBehaviour:
   minSpecialInk: 3
   drawInkCostMultiplier: 0.5
   leftClickInkCostRatio: 0.125
-  rightClickInkCostRatio: 0.33
+  skillClickInkCostRatio: 0.125
+  rightClickInkCostRatio: 0.5
 --- !u!114 &59548725156804224
 MonoBehaviour:
   m_ObjectHideFlags: 0
