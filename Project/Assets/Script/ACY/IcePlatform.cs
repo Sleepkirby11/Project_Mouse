@@ -56,6 +56,13 @@ public class IcePlatform : MonoBehaviour
         // 흔들림이 끝나면 위치를 원래대로 살짝 맞추고 복귀
         transform.localPosition = originalPos;
 
+        // 떨어지는 단계에서 적(Enemy/ContactEnemy/Boss) 머리 위에 걸려 멈추지 않도록 적 레이어 충돌 제외
+        int enemyMask = LayerMask.GetMask("Enemy", "ContactEnemy", "Boss");
+        foreach (Collider2D col in GetComponents<Collider2D>())
+        {
+            col.excludeLayers |= enemyMask;
+        }
+
         // 떨어지는 단계 (Dynamic으로 변경하여 중력 적용)
         rb.bodyType = RigidbodyType2D.Dynamic;
 
