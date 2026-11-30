@@ -178,11 +178,23 @@ public class PaintVFX : MonoBehaviour
         }
     }
 
+    public void RefreshActiveDrawingColor()
+    {
+        RefreshStanceVisuals();
+
+        if (trail != null && cachedBaseGradient != null)
+        {
+            trail.colorGradient = CloneGradient(cachedBaseGradient);
+        }
+    }
+
     public void OnActivate(Vector3[] positions, int count, float duration, bool isSkill)
     {
         hasLastDropPos = false;
         activeDuration = Mathf.Max(0.01f, duration);
         vaporEmitAccumulator = 0f;
+
+        // 그리는 도중 변경된 최신 스탠스 색상을 발동 시점에 확정 (이후 소멸 중에는 변하지 않음)
         RefreshStanceVisuals();
 
         activePath.Clear();

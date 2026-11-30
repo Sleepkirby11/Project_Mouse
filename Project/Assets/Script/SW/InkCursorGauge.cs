@@ -128,15 +128,32 @@ public class InkCursorGauge : MonoBehaviour
 
         if (!blocked)
         {
-            bool pointerOverUI = PlayerInputScript.IsPointerOverInteractiveUI();
-            bool leftHeld = (!pointerOverUI && (Mouse.current != null ? Mouse.current.leftButton.isPressed : Input.GetMouseButton(0)))
-                || (player.cursor != null && player.cursor.isMove);
-            bool rightHeld = (!pointerOverUI && (Mouse.current != null ? Mouse.current.rightButton.isPressed : Input.GetMouseButton(1)))
-                || (player.groundCursor != null && player.groundCursor.isMove);
+            bool drawingAttack = player.cursor != null && player.cursor.isMove;
+            bool drawingGround = player.groundCursor != null && player.groundCursor.isMove;
 
-            // 발판(우클릭) 또는 스킬 모드 공격(좌클릭 + isSkill)은 specialInk 사용
-            bool useSpecialInk = rightHeld || (leftHeld && player.isSkill);
-            bool useNormalInk = leftHeld && !player.isSkill && !rightHeld;
+            bool useSpecialInk;
+            bool useNormalInk;
+
+            // 실제로 그리기 진행 중인 선을 최우선으로 표시 (동시 홀드 전환 시 마지막 클릭 기준 유지)
+            if (drawingGround)
+            {
+                useSpecialInk = true;
+                useNormalInk = false;
+            }
+            else if (drawingAttack)
+            {
+                useSpecialInk = player.isSkill;
+                useNormalInk = !player.isSkill;
+            }
+            else
+            {
+                bool pointerOverUI = PlayerInputScript.IsPointerOverInteractiveUI();
+                bool leftHeld = !pointerOverUI && (Mouse.current != null ? Mouse.current.leftButton.isPressed : Input.GetMouseButton(0));
+                bool rightHeld = !pointerOverUI && (Mouse.current != null ? Mouse.current.rightButton.isPressed : Input.GetMouseButton(1));
+
+                useSpecialInk = rightHeld || (leftHeld && player.isSkill);
+                useNormalInk = leftHeld && !player.isSkill && !rightHeld;
+            }
 
             if (useSpecialInk)
             {
