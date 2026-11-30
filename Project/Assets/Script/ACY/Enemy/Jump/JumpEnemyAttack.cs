@@ -78,6 +78,18 @@ public class JumpEnemyAttack : MonoBehaviour, IHitReaction
         enemyStatus = GetComponent<EnemyStatus>();
     }
 
+    private void OnDisable()
+    {
+        if (jumpRoutine != null)
+        {
+            StopCoroutine(jumpRoutine);
+            jumpRoutine = null;
+        }
+        isAttackingOrReady = false;
+        isCharging = false;
+        hasDirectHit = false;
+    }
+
     private void Update()
     {
         if (enemyStatus != null && enemyStatus.isStunned)
@@ -127,6 +139,14 @@ public class JumpEnemyAttack : MonoBehaviour, IHitReaction
         hasDirectHit = false;
 
         yield return new WaitForSeconds(readyDuration);
+
+        if (enemyStatus != null && (enemyStatus.IsDead || enemyStatus.GetHPRatio() <= 0f))
+        {
+            isCharging = false;
+            isAttackingOrReady = false;
+            jumpRoutine = null;
+            yield break;
+        }
 
         // 점프 시작
         isCharging = false;
@@ -256,6 +276,19 @@ public class JumpEnemyAttack : MonoBehaviour, IHitReaction
 
     public void OnAfterTakeDamage(EnemyStatus status, int damage)
     {
+        if (status != null && (status.IsDead || status.GetHPRatio() <= 0f))
+        {
+            if (jumpRoutine != null)
+            {
+                StopCoroutine(jumpRoutine);
+                jumpRoutine = null;
+            }
+            isAttackingOrReady = false;
+            isCharging = false;
+            hasDirectHit = false;
+            return;
+        }
+
         CancelJumpAttackByHit();
     }
 
