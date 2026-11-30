@@ -64,13 +64,13 @@ public class GameManager : MonoBehaviour
             return talkData[id][talkIndex];
     }
     
-    public void LoadScene(string index)
+    public void LoadScene(string index, bool skipFadeOut = false)
     {
         if (isLoadingScene || string.IsNullOrEmpty(index))
             return;
 
         SaveManager.OnSceneTransitionRequested(index);
-        StartCoroutine(LoadSceneAsyncRoutine(index));
+        StartCoroutine(LoadSceneAsyncRoutine(index, skipFadeOut));
     }
 
     public void LoadContinueScene(SaveData saveData)
@@ -161,7 +161,7 @@ public class GameManager : MonoBehaviour
         yield return FadeCurtainRoutine(1f, 0f, fadeInDuration);
     }
 
-    private IEnumerator LoadSceneAsyncRoutine(string sceneName)
+    private IEnumerator LoadSceneAsyncRoutine(string sceneName, bool skipFadeOut = false)
     {
         isLoadingScene = true;
         EnsureTransitionOverlay();
@@ -189,7 +189,21 @@ public class GameManager : MonoBehaviour
             op.allowSceneActivation = false;
         }
 
-        yield return FadeCurtainRoutine(0f, 1f, fadeOutDuration);
+        if (skipFadeOut)
+        {
+            if (transitionCanvas != null)
+            {
+                transitionCanvas.gameObject.SetActive(true);
+            }
+            if (transitionCurtain != null)
+            {
+                transitionCurtain.color = new Color(transitionColor.r, transitionColor.g, transitionColor.b, 1f);
+            }
+        }
+        else
+        {
+            yield return FadeCurtainRoutine(0f, 1f, fadeOutDuration);
+        }
 
         if (op != null)
         {

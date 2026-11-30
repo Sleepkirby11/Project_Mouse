@@ -26,12 +26,10 @@ public class PlayerAnimTrigger : MonoBehaviour
 
     public void ReStart()
     {
-        if(GameManager.instance != null)
+        if (GameManager.instance != null)
         {
-            Player.instance.BlackBG.SetActive(false);
             Player.instance.SpriteOrder(300);
-            GameManager.instance.LoadScene(SceneManager.GetActiveScene().name);
-            Player.instance.anim.SetTrigger("Hit");
+            GameManager.instance.LoadScene(SceneManager.GetActiveScene().name, skipFadeOut: true);
         }
     }
     public void SpawnParticle(string key)   //파티클 생성
