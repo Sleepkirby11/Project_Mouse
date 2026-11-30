@@ -32,6 +32,7 @@ public class SaveData
     public float bossRestartPosX;
     public float bossRestartPosY;
     public float bossRestartPosZ;
+    public int bossEntryHp;
 }
 
 [Serializable]
@@ -114,6 +115,7 @@ public class SaveManager : MonoBehaviour
     private int bossTriggerZoneId = -1;
     private string bossTriggerEntityId;
     private Vector3 bossRestartPos;
+    private int bossEntryHp;
 
     private float autoSaveTimer;
     private bool isDirty;
@@ -243,6 +245,7 @@ public class SaveManager : MonoBehaviour
                 _instance.bossTriggerZoneId = -1;
                 _instance.bossTriggerEntityId = null;
                 _instance.bossRestartPos = Vector3.zero;
+                _instance.bossEntryHp = 0;
                 _instance.isDirty = false;
                 _instance.hasSavedInitialForCurrentScene = false;
             }
@@ -333,6 +336,7 @@ public class SaveManager : MonoBehaviour
         _instance.bossTriggerZoneId = -1;
         _instance.bossTriggerEntityId = null;
         _instance.bossRestartPos = Vector3.zero;
+        _instance.bossEntryHp = 0;
         _instance.hasSavedInitialForCurrentScene = false;
         _instance.isDirty = false;
     }
@@ -361,6 +365,11 @@ public class SaveManager : MonoBehaviour
 
         _instance.CaptureInstantiatedZones();
 
+        int currentHp = Mathf.Clamp(Mathf.RoundToInt(status.HP), 1, Mathf.Max(1, Mathf.RoundToInt(status.MaxHP)));
+        int hpToSave = (_instance.bossFightActive && _instance.bossEntryHp > 0)
+            ? _instance.bossEntryHp
+            : currentHp;
+
         SaveData data = new SaveData
         {
             version = 1,
@@ -371,7 +380,7 @@ public class SaveManager : MonoBehaviour
                     ? ZoneManager.Instance.CurrentZoneId
                     : 0),
             facingRight = Player.instance.IsFacingRight,
-            hp = Mathf.Clamp(Mathf.RoundToInt(status.HP), 1, Mathf.Max(1, Mathf.RoundToInt(status.MaxHP))),
+            hp = hpToSave,
             ink = status.ink,
             specialInk = status.specialInk,
             currentCoolTime = status.currentCoolTime,
@@ -382,7 +391,8 @@ public class SaveManager : MonoBehaviour
             bossTriggerEntityId = _instance.bossTriggerEntityId,
             bossRestartPosX = _instance.bossRestartPos.x,
             bossRestartPosY = _instance.bossRestartPos.y,
-            bossRestartPosZ = _instance.bossRestartPos.z
+            bossRestartPosZ = _instance.bossRestartPos.z,
+            bossEntryHp = _instance.bossFightActive ? hpToSave : 0
         };
 
         if (_instance.bossFightActive)
@@ -451,6 +461,7 @@ public class SaveManager : MonoBehaviour
         bossTriggerZoneId = data.bossTriggerZoneId;
         bossTriggerEntityId = data.bossTriggerEntityId;
         bossRestartPos = new Vector3(data.bossRestartPosX, data.bossRestartPosY, data.bossRestartPosZ);
+        bossEntryHp = data.isInBossFight ? (data.bossEntryHp > 0 ? data.bossEntryHp : data.hp) : 0;
     }
 
     public static void RegisterAndApplyZoneState(int zoneId, GameObject zoneObj)
@@ -732,10 +743,18 @@ public class SaveManager : MonoBehaviour
         int zId = pe != null ? pe.ZoneId : (ZoneManager.Instance != null ? ZoneManager.Instance.CurrentZoneId : 0);
         string eId = pe != null ? pe.EntityId : string.Empty;
 
+        int entryHp = 0;
+        if (Player.instance != null && Player.instance.status != null)
+        {
+            PlayerStatus status = Player.instance.status;
+            entryHp = Mathf.Clamp(Mathf.RoundToInt(status.HP), 1, Mathf.Max(1, Mathf.RoundToInt(status.MaxHP)));
+        }
+
         _instance.bossFightActive = true;
         _instance.bossTriggerZoneId = zId;
         _instance.bossTriggerEntityId = eId;
         _instance.bossRestartPos = restartPos;
+        _instance.bossEntryHp = entryHp;
 
         ZoneSaveData zoneData = _instance.GetOrCreateZoneData(zId);
         zoneData.bossDefeated = false;
@@ -752,6 +771,7 @@ public class SaveManager : MonoBehaviour
         int zId = pe != null ? pe.ZoneId : _instance.bossTriggerZoneId;
 
         _instance.bossFightActive = false;
+        _instance.bossEntryHp = 0;
         if (zId >= 0)
         {
             ZoneSaveData zoneData = _instance.GetOrCreateZoneData(zId);
