@@ -33,6 +33,7 @@ public class FireArrow : MonoBehaviour, IDamageable
 
     private const string POOL_KEY = "RedBossArrow";
     private BossProjectileTrail trailVfx;
+    private PlayerStatus playerStatus;
 
     #endregion
 
@@ -44,6 +45,7 @@ public class FireArrow : MonoBehaviour, IDamageable
         audioSource = GetComponent<AudioSource>();
         col = GetComponent<Collider2D>();
         trailVfx = BossProjectileTrail.Attach(gameObject, BossProjectileTrail.TrailStyle.FireArrow, 99);
+        playerStatus = Player.instance != null ? Player.instance.status : null;
     }
 
     private void OnEnable()
@@ -158,7 +160,7 @@ public class FireArrow : MonoBehaviour, IDamageable
 
         if (other.CompareTag("Cursor"))
         {
-            if (!isIndestructible)
+            if (!isIndestructible && IsBlueStance())
             {
                 Explode();
             }
@@ -168,10 +170,19 @@ public class FireArrow : MonoBehaviour, IDamageable
 
     public void TakeDamage(int damage)
     {
-        if (!isIndestructible)
+        if (!isIndestructible && IsBlueStance())
         {
             Explode();
         }
+    }
+
+    private bool IsBlueStance()
+    {
+        if (playerStatus == null)
+        {
+            playerStatus = Player.instance != null ? Player.instance.status : null;
+        }
+        return playerStatus != null && playerStatus.currentStance == PlayerStatus.Stance.Blue;
     }
 
     public void Explode()

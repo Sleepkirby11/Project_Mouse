@@ -6,7 +6,7 @@ using UnityEngine;
 /// GreenBossAttack에서 PoolingManager.Instance.Get()으로 꺼낸 후 Init() 호출
 /// 흐름 : bloom → 꽃Idle(감지 대기) → Grow(자라남) → Vined(속박 유지) → Vanish → Return
 /// </summary>
-public class FlowerTrap : MonoBehaviour
+public class FlowerTrap : MonoBehaviour, IDamageable
 {
     [Header("감지 설정")]
     [SerializeField] private Vector2 detectBoxSize = new Vector2(1.5f, 0.5f);
@@ -34,7 +34,10 @@ public class FlowerTrap : MonoBehaviour
     private string myPoolKey;
 
     private Animator anim;
+    private BoxCollider2D trapCollider;
+    private PlayerStatus playerStatus;
     private bool isDetecting = false;
+    private bool isGrown = false;
     private bool isReturning = false;
     private GameObject lockIconInstance;
     private GameObject pendingReturnLockIcon;
@@ -54,6 +57,24 @@ public class FlowerTrap : MonoBehaviour
     private void Awake()
     {
         anim = GetComponentInChildren<Animator>();
+        trapCollider = GetComponent<BoxCollider2D>();
+        if (trapCollider == null)
+        {
+            trapCollider = gameObject.AddComponent<BoxCollider2D>();
+        }
+        trapCollider.isTrigger = true;
+        trapCollider.size = detectBoxSize;
+        trapCollider.offset = detectBoxOffset;
+
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb == null)
+        {
+            rb = gameObject.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+        }
+
+        playerStatus = Player.instance != null ? Player.instance.status : null;
     }
     // ────────────────────────────────────────────
     // 외부 진입점
@@ -62,8 +83,13 @@ public class FlowerTrap : MonoBehaviour
     {
         myPoolKey = poolKey;
         isDetecting = false;
+        isGrown = false;
         isReturning = false;
         boundPlayer = null;
+        if (trapCollider != null)
+        {
+            trapCollider.enabled = true;
+        }
         ReturnAllLockIconsImmediate();
 
         StartCoroutine(BloomSequence());
@@ -86,6 +112,11 @@ public class FlowerTrap : MonoBehaviour
             yield break;
         }
         isReturning = true;
+
+        if (trapCollider != null)
+        {
+            trapCollider.enabled = false;
+        }
 
         string vanishClip = isFlower ? S_FLOWERVANISH : S_VANISH;
         anim.Play(vanishClip);
@@ -120,6 +151,7 @@ public class FlowerTrap : MonoBehaviour
     private IEnumerator TriggerSequence(Transform playerTransform)
     {
         isDetecting = false;
+        isGrown = true;
 
         Animator playerAnim = playerTransform.GetComponentInParent<Animator>();
 
@@ -345,9 +377,37 @@ public class FlowerTrap : MonoBehaviour
     // 풀 반납
     // ────────────────────────────────────────────
 
+    public void TakeDamage(int damage)
+    {
+        if (isReturning)
+        {
+            return;
+        }
+
+        if (playerStatus == null)
+        {
+            playerStatus = Player.instance != null
+                ? Player.instance.status
+                : GameObject.FindWithTag("Player")?.GetComponent<PlayerStatus>();
+        }
+
+        // 레드 스탠스 공격으로만 파괴 가능
+        if (playerStatus == null || playerStatus.currentStance != PlayerStatus.Stance.Red)
+        {
+            return;
+        }
+
+        ForceClear();
+    }
+
     public void ForceClear()
     {
         if (isReturning) return;
+
+        if (trapCollider != null)
+        {
+            trapCollider.enabled = false;
+        }
 
         if (boundPlayer != null)
         {
@@ -355,7 +415,7 @@ public class FlowerTrap : MonoBehaviour
             boundPlayer = null;
         }
 
-        bool isFlower = isDetecting;
+        bool isFlower = !isGrown;
         isDetecting = false;
 
         StopAllCoroutines();
