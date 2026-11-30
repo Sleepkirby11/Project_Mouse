@@ -74,6 +74,19 @@ public class DisplaySettingsManager : MonoBehaviour
     }
     public bool IsFullscreen => _isFullscreen;
 
+    public string DisplayedResolutionLabel
+    {
+        get
+        {
+            if (_isFullscreen)
+            {
+                GetNativeMonitorResolution(out int nativeW, out int nativeH);
+                return $"{nativeW} x {nativeH}";
+            }
+            return SelectedResolution.Label;
+        }
+    }
+
     public ResolutionOption GetResolutionOption(int index)
     {
         if (_supportedPresets.Count == 0) BuildSupportedPresets();
@@ -210,13 +223,23 @@ public class DisplaySettingsManager : MonoBehaviour
             _isFullscreen = Screen.fullScreen;
             SavePrefs();
 
-            // When Alt+Enter switches from Fullscreen to Windowed, ensure the window uses the selected resolution.
+            // When Alt+Enter switches between Fullscreen and Windowed, ensure the resolution matches the mode.
             if (!_isFullscreen)
             {
                 ResolutionOption opt = SelectedResolution;
                 if (Screen.width != opt.Width || Screen.height != opt.Height)
                 {
                     Screen.SetResolution(opt.Width, opt.Height, FullScreenMode.Windowed);
+                    _ignoreExternalScreenChangeUntil = Time.unscaledTime + 0.35f;
+                    _pendingGraceSync = true;
+                }
+            }
+            else
+            {
+                GetNativeMonitorResolution(out int nativeW, out int nativeH);
+                if (Screen.width != nativeW || Screen.height != nativeH)
+                {
+                    Screen.SetResolution(nativeW, nativeH, FullScreenMode.FullScreenWindow);
                     _ignoreExternalScreenChangeUntil = Time.unscaledTime + 0.35f;
                     _pendingGraceSync = true;
                 }
@@ -278,6 +301,18 @@ public class DisplaySettingsManager : MonoBehaviour
         if (_supportedPresets.Count == 0)
         {
             _supportedPresets.Add(new ResolutionOption(Mathf.Max(640, maxW), Mathf.Max(360, maxH)));
+        }
+    }
+
+    public static void GetNativeMonitorResolution(out int width, out int height)
+    {
+        width = Display.main != null ? Display.main.systemWidth : Screen.currentResolution.width;
+        height = Display.main != null ? Display.main.systemHeight : Screen.currentResolution.height;
+
+        if (width <= 0 || height <= 0)
+        {
+            width = 1920;
+            height = 1080;
         }
     }
 
@@ -355,6 +390,7 @@ public class DisplaySettingsManager : MonoBehaviour
 
     public void StepResolution(int delta)
     {
+        if (_isFullscreen) return;
         if (_supportedPresets.Count == 0) BuildSupportedPresets();
         int count = _supportedPresets.Count;
         int next = (_selectedResolutionIndex + delta) % count;
@@ -364,6 +400,7 @@ public class DisplaySettingsManager : MonoBehaviour
 
     public void SetResolutionIndex(int index)
     {
+        if (_isFullscreen) return;
         if (_supportedPresets.Count == 0) BuildSupportedPresets();
         int clamped = Mathf.Clamp(index, 0, _supportedPresets.Count - 1);
         if (_selectedResolutionIndex == clamped) return;
@@ -373,10 +410,21 @@ public class DisplaySettingsManager : MonoBehaviour
 
     public void ApplyDisplaySettings(bool savePrefs = true)
     {
-        ResolutionOption opt = SelectedResolution;
         FullScreenMode mode = _isFullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        int targetWidth;
+        int targetHeight;
+        if (_isFullscreen)
+        {
+            GetNativeMonitorResolution(out targetWidth, out targetHeight);
+        }
+        else
+        {
+            ResolutionOption opt = SelectedResolution;
+            targetWidth = opt.Width;
+            targetHeight = opt.Height;
+        }
 
-        Screen.SetResolution(opt.Width, opt.Height, mode);
+        Screen.SetResolution(targetWidth, targetHeight, mode);
 
         _ignoreExternalScreenChangeUntil = Time.unscaledTime + 0.35f;
         _pendingGraceSync = true;

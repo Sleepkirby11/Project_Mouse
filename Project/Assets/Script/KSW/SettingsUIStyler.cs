@@ -17,6 +17,11 @@ public class SettingsUIStyler : MonoBehaviour
     private Image fullscreenCheckmarkImage;
     private Image fullscreenBoxImage;
     private TMP_Text resolutionValueText;
+    private Button resolutionPrevButton;
+    private Button resolutionValueButton;
+    private Button resolutionNextButton;
+    private TMP_Text resolutionPrevText;
+    private TMP_Text resolutionNextText;
     private DisplaySettingsManager subscribedManager;
 
     public static TMP_FontAsset GetPixelTmpFont(Transform searchRoot = null)
@@ -560,46 +565,46 @@ public class SettingsUIStyler : MonoBehaviour
             new Vector2(190f, 36f),
             TextAlignmentOptions.MidlineLeft);
 
-        Button prevBtn = EnsureDisplayButton(
+        resolutionPrevButton = EnsureDisplayButton(
             resRow,
             "ResolutionPrev",
             new Vector2(-4f, 0f),
             new Vector2(38f, 38f),
             buttonSprite,
             Color.white);
-        if (prevBtn != null)
+        if (resolutionPrevButton != null)
         {
-            EnsureTmpButtonLabel(prevBtn.transform, "<", tmpFont, 22f);
-            prevBtn.onClick.RemoveAllListeners();
-            prevBtn.onClick.AddListener(OnClickPrevResolution);
+            resolutionPrevText = EnsureTmpButtonLabel(resolutionPrevButton.transform, "<", tmpFont, 22f);
+            resolutionPrevButton.onClick.RemoveAllListeners();
+            resolutionPrevButton.onClick.AddListener(OnClickPrevResolution);
         }
 
-        Button valueBoxBtn = EnsureDisplayButton(
+        resolutionValueButton = EnsureDisplayButton(
             resRow,
             "ResolutionValueBox",
             new Vector2(107f, 0f),
             new Vector2(172f, 38f),
             insetSprite != null ? insetSprite : buttonSprite,
             Color.white);
-        if (valueBoxBtn != null)
+        if (resolutionValueButton != null)
         {
-            resolutionValueText = EnsureTmpButtonLabel(valueBoxBtn.transform, "1920 x 1080", tmpFont, 20f);
-            valueBoxBtn.onClick.RemoveAllListeners();
-            valueBoxBtn.onClick.AddListener(OnClickNextResolution);
+            resolutionValueText = EnsureTmpButtonLabel(resolutionValueButton.transform, "1920 x 1080", tmpFont, 20f);
+            resolutionValueButton.onClick.RemoveAllListeners();
+            resolutionValueButton.onClick.AddListener(OnClickNextResolution);
         }
 
-        Button nextBtn = EnsureDisplayButton(
+        resolutionNextButton = EnsureDisplayButton(
             resRow,
             "ResolutionNext",
             new Vector2(218f, 0f),
             new Vector2(38f, 38f),
             buttonSprite,
             Color.white);
-        if (nextBtn != null)
+        if (resolutionNextButton != null)
         {
-            EnsureTmpButtonLabel(nextBtn.transform, ">", tmpFont, 22f);
-            nextBtn.onClick.RemoveAllListeners();
-            nextBtn.onClick.AddListener(OnClickNextResolution);
+            resolutionNextText = EnsureTmpButtonLabel(resolutionNextButton.transform, ">", tmpFont, 22f);
+            resolutionNextButton.onClick.RemoveAllListeners();
+            resolutionNextButton.onClick.AddListener(OnClickNextResolution);
         }
     }
 
@@ -648,7 +653,31 @@ public class SettingsUIStyler : MonoBehaviour
 
         if (resolutionValueText != null)
         {
-            resolutionValueText.text = mgr.SelectedResolution.Label;
+            resolutionValueText.text = mgr.DisplayedResolutionLabel;
+        }
+
+        bool canChangeResolution = !isFs;
+        Color btnTint = canChangeResolution ? Color.white : new Color(0.82f, 0.78f, 0.74f, 0.6f);
+        Color textTint = new Color(0.22f, 0.12f, 0.10f, canChangeResolution ? 1f : 0.45f);
+
+        SetResolutionButtonState(resolutionPrevButton, resolutionPrevText, canChangeResolution, btnTint, textTint);
+        SetResolutionButtonState(resolutionValueButton, resolutionValueText, canChangeResolution, btnTint, textTint);
+        SetResolutionButtonState(resolutionNextButton, resolutionNextText, canChangeResolution, btnTint, textTint);
+    }
+
+    private static void SetResolutionButtonState(Button btn, TMP_Text label, bool interactable, Color btnTint, Color textTint)
+    {
+        if (btn != null)
+        {
+            btn.interactable = interactable;
+            if (btn.targetGraphic != null)
+            {
+                btn.targetGraphic.color = btnTint;
+            }
+        }
+        if (label != null)
+        {
+            label.color = textTint;
         }
     }
 
