@@ -47,8 +47,7 @@ MonoBehaviour:
   steps:
   - stepName: "\uC6C0\uC9C1\uC784"
     stepTitle: "\uAE30\uBCF8 \uC774\uB3D9"
-    dialogueText: "[A], [D] \uB610\uB294 \uBC29\uD5A5\uD0A4\uB85C \uC88C\uC6B0\uB85C
-      \uC774\uB3D9\uD558\uC138\uC694."
+    dialogueText: "[A], [D]\uB97C \uB20C\uB7EC \uC88C\uC6B0\uB85C \uC774\uB3D9\uD558\uC138\uC694."
     condition: 1
     targetCount: 5
     delayBeforeNext: 1

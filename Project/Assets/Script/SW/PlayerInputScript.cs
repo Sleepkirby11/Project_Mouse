@@ -538,6 +538,12 @@ public class PlayerInputScript : MonoBehaviour
 
         if(context.started)
         {
+            // 키 설정 패널이 열려 있으면 ESC 는 그 패널에서 처리
+            if (KeyBindingPanel.HandleEscape())
+            {
+                return;
+            }
+
             if (player.canvas != null)
             {
                 GameStarting gameStarting = player.canvas.GetComponent<GameStarting>();
