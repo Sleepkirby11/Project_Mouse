@@ -336,8 +336,15 @@ public class RedBossAttack : MonoBehaviour, IStunnable, IHitReaction
 
     #region Arrow Pattern
 
+    private static bool hasShownArrowTip = false;
+
     public IEnumerator AttackArrow()
     {
+        if (!hasShownArrowTip)
+        {
+            hasShownArrowTip = true;
+            TutorialManager.ShowTip("[TIP]", "유도탄은 유리한 스탠스 공격으로 \n파훼 가능합니다.", 3.0f);
+        }
         // 분노 상태면 3연발, 아니면 1발
         int shootCount = isEnraged ? 3 : 1;
 

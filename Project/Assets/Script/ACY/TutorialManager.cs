@@ -108,6 +108,18 @@ public class TutorialManager : MonoBehaviour
         Instance.OnStanceChanged(newStance);
     }
 
+    public static void ShowTip(string title, string message, float duration = 4.0f)
+    {
+        if (Instance != null)
+        {
+            Instance.StartTipRoutine(title, message, duration);
+        }
+        else if (UI.Instance != null)
+        {
+            UI.Instance.StartCoroutine(ShowStandaloneTipRoutine(title, message, duration));
+        }
+    }
+
     #endregion
 
     #region Unity Lifecycle
@@ -969,6 +981,58 @@ public class TutorialManager : MonoBehaviour
 
     private void HideTutorialCard()
     {
+        if (UI.Instance != null)
+        {
+            UI.Instance.HideDialogue();
+        }
+    }
+
+    private Coroutine tipCoroutine;
+
+    private void StartTipRoutine(string title, string message, float duration)
+    {
+        if (isStepActive) return;
+
+        if (tipCoroutine != null)
+        {
+            StopCoroutine(tipCoroutine);
+        }
+        tipCoroutine = StartCoroutine(ShowTipRoutine(title, message, duration));
+    }
+
+    private IEnumerator ShowTipRoutine(string title, string message, float duration)
+    {
+        if (UI.Instance == null) yield break;
+
+        UI.Instance.ShowDialogue(message);
+        if (UI.Instance.talkPanel != null)
+        {
+            uiStyler = TutorialUIStyler.AttachOrGet(UI.Instance.talkPanel, UI.Instance.talkText);
+            uiStyler?.ShowTip(title, message);
+        }
+
+        yield return new WaitForSeconds(Mathf.Max(1.5f, duration));
+
+        tipCoroutine = null;
+        if (!isStepActive)
+        {
+            HideTutorialCard();
+        }
+    }
+
+    private static IEnumerator ShowStandaloneTipRoutine(string title, string message, float duration)
+    {
+        if (UI.Instance == null) yield break;
+
+        UI.Instance.ShowDialogue(message);
+        if (UI.Instance.talkPanel != null)
+        {
+            TutorialUIStyler styler = TutorialUIStyler.AttachOrGet(UI.Instance.talkPanel, UI.Instance.talkText);
+            styler?.ShowTip(title, message);
+        }
+
+        yield return new WaitForSeconds(Mathf.Max(1.5f, duration));
+
         if (UI.Instance != null)
         {
             UI.Instance.HideDialogue();

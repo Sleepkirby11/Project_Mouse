@@ -214,11 +214,19 @@ public class RgbBossAttack : MonoBehaviour, IHitReaction
     #endregion
 
     #region Attack Loop & Selection
+    private static bool hasShownRgbStartTip = false;
+
     private IEnumerator AttackRoutine()
     {
         while (BossIntroCutscene.IsPlaying || (colorCycle != null && colorCycle.IsTransitioningOrPending))
         {
             yield return null;
+        }
+
+        if (!hasShownRgbStartTip)
+        {
+            hasShownRgbStartTip = true;
+            TutorialManager.ShowTip("[TIP]", "유리한 스탠스로 변경하며 \n보스의 공격을 파훼하세요.", 4.0f);
         }
 
         yield return new WaitForSeconds(colorCycle != null && colorCycle.UsedIntroTransition ? 0.8f : 2f);
