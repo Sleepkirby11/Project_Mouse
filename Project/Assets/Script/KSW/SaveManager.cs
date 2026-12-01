@@ -109,6 +109,7 @@ public class SaveManager : MonoBehaviour
     public static bool IsRestoringContinue { get; set; }
     public static SaveData PendingContinueData { get; private set; }
     public static bool HasPendingContinue => PendingContinueData != null;
+    public static bool IsInBossFight => _instance != null && _instance.bossFightActive;
 
     private readonly Dictionary<int, ZoneSaveData> runtimeZones = new Dictionary<int, ZoneSaveData>();
     private bool bossFightActive;
@@ -280,11 +281,21 @@ public class SaveManager : MonoBehaviour
 
     public static void ContinueFromSave()
     {
+        ContinueFromSave(restoreFullHp: false);
+    }
+
+    public static void ContinueFromSave(bool restoreFullHp)
+    {
         EnsureInstance();
         if (!TryLoadSaveData(out SaveData data))
         {
             Debug.LogWarning("[SaveManager] 이어하기 가능한 세이브 데이터가 없습니다.");
             return;
+        }
+
+        if (restoreFullHp && Player.instance != null && Player.instance.status != null)
+        {
+            data.hp = Mathf.Max(1, Mathf.RoundToInt(Player.instance.status.MaxHP));
         }
 
         _instance.LoadIntoRuntimeState(data);

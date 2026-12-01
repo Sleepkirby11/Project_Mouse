@@ -869,6 +869,15 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         }
         playerAnim.SetBool("IsWalk", false);
         playerComp.JumpAnimUpdate(false);
+        if (playerComp != null)
+        {
+            playerComp.isSkill = false;
+            playerComp.ResetSkillParticle();
+        }
+        if (StatusImage.instance != null)
+        {
+            StatusImage.instance.ChangeImage((int)currentStance, false);
+        }
         if (playerComp != null && playerComp.BlackBG != null)
         {
             playerComp.BlackBG.SetActive(false);

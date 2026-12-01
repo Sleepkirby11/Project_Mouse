@@ -98,7 +98,7 @@ public class EnemyTrigger : MonoBehaviour
 
         Bounds b = triggerBox.bounds;
         bool enteredFromLeft = playerPos.x <= b.center.x;
-        float frontX = enteredFromLeft ? (b.min.x - 1.8f) : (b.max.x + 1.8f);
+        float frontX = enteredFromLeft ? (b.min.x - 2.5f) : (b.max.x + 2.5f);
 
         Player playerComp = playerCollider.GetComponent<Player>();
         float halfHeight = playerComp != null ? playerComp.ColliderHalfHeight : 0.9f;

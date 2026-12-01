@@ -29,7 +29,14 @@ public class PlayerAnimTrigger : MonoBehaviour
         if (GameManager.instance != null)
         {
             Player.instance.SpriteOrder(300);
-            GameManager.instance.LoadScene(SceneManager.GetActiveScene().name, skipFadeOut: true);
+            if (SaveManager.IsInBossFight)
+            {
+                SaveManager.ContinueFromSave(restoreFullHp: true);
+            }
+            else
+            {
+                GameManager.instance.LoadScene(SceneManager.GetActiveScene().name, skipFadeOut: true);
+            }
         }
     }
     public void SpawnParticle(string key)   //파티클 생성
