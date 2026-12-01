@@ -248,7 +248,7 @@ MonoBehaviour:
   iceOffset: {x: 15, y: -1}
   hammerHitbox: {fileID: 0}
   fadeDuration: 0.5
-  stunDuration: 0.5
-  knockbackForce: {x: 15, y: 5}
+  stunDuration: 0.7
+  knockbackForce: {x: 18, y: 5}
   poolKey: IceHammer
   icePoolKey: Ice
