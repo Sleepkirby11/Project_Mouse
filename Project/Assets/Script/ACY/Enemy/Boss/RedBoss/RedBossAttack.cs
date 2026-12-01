@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections.Generic;
@@ -345,8 +345,8 @@ public class RedBossAttack : MonoBehaviour, IStunnable, IHitReaction
             hasShownArrowTip = true;
             TutorialManager.ShowTip("[TIP]", "유도탄은 유리한 스탠스 공격으로 \n파훼 가능합니다.", 3.0f);
         }
-        // 분노 상태면 3연발, 아니면 1발
-        int shootCount = isEnraged ? 3 : 1;
+        // 분노 상태면 2연발, 아니면 1발
+        int shootCount = isEnraged ? 2 : 1;
 
         // 연속 발사 간격
         float burstDelay = 0.5f;
