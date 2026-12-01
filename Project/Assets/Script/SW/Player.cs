@@ -128,6 +128,7 @@ public class Player : MonoBehaviour
         dashLine = GetComponentInChildren<LineRenderer>();
         particle = GetComponentInChildren<ParticleSystem>();
         playerInput = GetComponent<PlayerInput>();
+        KeyBindingManager.ApplyTo(playerInput);
 
         skillParticles = GetComponent<PlayerSkillParticles>();
         if (skillParticles == null)
@@ -530,11 +531,9 @@ public class Player : MonoBehaviour
         }
         else
         {
-            // 현재 키가 눌려있으면 그 값 그대로 복원, 안눌려있으면 0 (폴백)
-            inputVec.x = Keyboard.current != null
-                ? (Keyboard.current.dKey.isPressed ? speed : 0)
-                + (Keyboard.current.aKey.isPressed ? -speed : 0)
-                : 0;
+            // 현재 키가 눌려있으면 그 값 그대로 복원, 안눌려있으면 0 (폴백, 사용자 키 설정 반영)
+            inputVec.x = (KeyBindingManager.IsPressed(KeyBindSlot.MoveRight) ? speed : 0)
+                + (KeyBindingManager.IsPressed(KeyBindSlot.MoveLeft) ? -speed : 0);
         }
         if (inputVec.x > 0)
         {

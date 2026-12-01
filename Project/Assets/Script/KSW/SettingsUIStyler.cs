@@ -626,7 +626,7 @@ public class SettingsUIStyler : MonoBehaviour
         ClearEventSelection();
     }
 
-    private static void ClearEventSelection()
+    internal static void ClearEventSelection()
     {
         if (EventSystem.current != null)
         {
@@ -681,7 +681,7 @@ public class SettingsUIStyler : MonoBehaviour
         }
     }
 
-    private static RectTransform EnsureRowContainer(Transform parent, string name, Vector2 anchoredPos, Vector2 size)
+    internal static RectTransform EnsureRowContainer(Transform parent, string name, Vector2 anchoredPos, Vector2 size)
     {
         Transform child = parent.Find(name);
         GameObject go;
@@ -705,7 +705,7 @@ public class SettingsUIStyler : MonoBehaviour
         return rt;
     }
 
-    private static Button EnsureDisplayButton(
+    internal static Button EnsureDisplayButton(
         Transform parent,
         string name,
         Vector2 anchoredPos,
@@ -756,7 +756,7 @@ public class SettingsUIStyler : MonoBehaviour
         return btn;
     }
 
-    private static TMP_Text EnsureTmpButtonLabel(Transform btnTf, string text, TMP_FontAsset font, float fontSize)
+    internal static TMP_Text EnsureTmpButtonLabel(Transform btnTf, string text, TMP_FontAsset font, float fontSize)
     {
         Transform child = btnTf.Find("TMPLabel");
         GameObject go;
@@ -790,7 +790,7 @@ public class SettingsUIStyler : MonoBehaviour
         return tmp;
     }
 
-    private static TMP_Text EnsureTmpLabel(
+    internal static TMP_Text EnsureTmpLabel(
         Transform parent,
         string name,
         string content,
@@ -903,7 +903,7 @@ public class SettingsUIStyler : MonoBehaviour
         }
     }
 
-    private static void EnsureDividerRule(Transform parent, string name, float posY)
+    internal static void EnsureDividerRule(Transform parent, string name, float posY)
     {
         Transform ruleTf = parent.Find(name);
         GameObject ruleGo = ruleTf != null ? ruleTf.gameObject : new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -985,26 +985,57 @@ public class SettingsUIStyler : MonoBehaviour
         bool hasClose = closeBtn != null && closeBtn.gameObject.activeSelf;
         bool hasQuit = quitBtn != null && quitBtn.gameObject.activeSelf;
 
+        // 3-column top row: Guide | Controls | License
+        Vector2 thirdSize = new Vector2(150f, 64f);
         if (hasGuide && hasLicense && hasClose && hasQuit)
         {
-            StyleActionButton(guideBtn, "Guide", new Vector2(-125f, 178f), new Vector2(224f, 64f), pixelFont, isDanger: false);
-            StyleActionButton(licenseBtn, "License", new Vector2(125f, 178f), new Vector2(224f, 64f), pixelFont, isDanger: false);
+            StyleActionButton(guideBtn, "Guide", new Vector2(-162f, 178f), thirdSize, pixelFont, isDanger: false);
+            EnsureControlsButton(frameTf, new Vector2(0f, 178f), thirdSize);
+            StyleActionButton(licenseBtn, "License", new Vector2(162f, 178f), thirdSize, pixelFont, isDanger: false);
             StyleActionButton(closeBtn, "Back", new Vector2(-125f, 94f), new Vector2(224f, 64f), pixelFont, isDanger: false);
             StyleActionButton(quitBtn, "Quit", new Vector2(125f, 94f), new Vector2(224f, 64f), pixelFont, isDanger: true);
         }
         else if (hasGuide && hasLicense && hasClose)
         {
-            StyleActionButton(guideBtn, "Guide", new Vector2(-125f, 178f), new Vector2(224f, 64f), pixelFont, isDanger: false);
-            StyleActionButton(licenseBtn, "License", new Vector2(125f, 178f), new Vector2(224f, 64f), pixelFont, isDanger: false);
+            StyleActionButton(guideBtn, "Guide", new Vector2(-162f, 178f), thirdSize, pixelFont, isDanger: false);
+            EnsureControlsButton(frameTf, new Vector2(0f, 178f), thirdSize);
+            StyleActionButton(licenseBtn, "License", new Vector2(162f, 178f), thirdSize, pixelFont, isDanger: false);
             StyleActionButton(closeBtn, "Close", new Vector2(0f, 94f), new Vector2(474f, 64f), pixelFont, isDanger: false);
         }
         else
         {
             if (licenseBtn != null)
-                StyleActionButton(licenseBtn, "License", new Vector2(-125f, 136f), new Vector2(224f, 64f), pixelFont, isDanger: false);
+                StyleActionButton(licenseBtn, "License", new Vector2(-162f, 136f), thirdSize, pixelFont, isDanger: false);
+            EnsureControlsButton(frameTf, new Vector2(0f, 136f), thirdSize);
             if (closeBtn != null)
-                StyleActionButton(closeBtn, "Close", new Vector2(125f, 136f), new Vector2(224f, 64f), pixelFont, isDanger: false);
+                StyleActionButton(closeBtn, "Close", new Vector2(162f, 136f), thirdSize, pixelFont, isDanger: false);
         }
+    }
+
+    // 키 설정(Controls) 버튼: 기존 버튼과 같은 스프라이트/폰트로 생성
+    private void EnsureControlsButton(Transform frameTf, Vector2 anchoredPos, Vector2 size)
+    {
+        Button btn = EnsureDisplayButton(frameTf, "Controls", Vector2.zero, size, GetButtonSprite(frameTf), Color.white);
+        if (btn == null) return;
+
+        RectTransform rt = btn.transform as RectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta = size;
+
+        EnsureTmpButtonLabel(btn.transform, "Controls", GetPixelTmpFont(frameTf.root), 26f);
+
+        btn.onClick.RemoveListener(OnClickOpenControls);
+        btn.onClick.AddListener(OnClickOpenControls);
+    }
+
+    private void OnClickOpenControls()
+    {
+        KeyBindingPanel panel = KeyBindingPanel.Ensure(transform);
+        if (panel != null) panel.Open();
+        ClearEventSelection();
     }
 
     private static void StyleActionButton(Transform btnTf, string labelText, Vector2 anchoredPos, Vector2 size, Font pixelFont, bool isDanger)
@@ -1170,6 +1201,11 @@ public class SettingsUIStyler : MonoBehaviour
                 ctrlTmp.color = new Color(0.20f, 0.12f, 0.08f, 1f);
                 ctrlTmp.fontSize = 23f;
                 ctrlTmp.lineSpacing = 4f;
+                // 현재 키 설정을 조작법에 반영
+                if (ctrlTmp.text != null && ctrlTmp.text.Contains("Move"))
+                {
+                    ctrlTmp.text = KeyBindingManager.BuildGuideControlsText();
+                }
             }
         }
 

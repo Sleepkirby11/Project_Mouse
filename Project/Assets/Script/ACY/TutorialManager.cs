@@ -142,11 +142,21 @@ public class TutorialManager : MonoBehaviour
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
+        KeyBindingManager.OnBindingsChanged += RefreshActiveStepDisplay;
     }
 
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        KeyBindingManager.OnBindingsChanged -= RefreshActiveStepDisplay;
+    }
+
+    private void RefreshActiveStepDisplay()
+    {
+        if (isStepActive && !isStepCompleted && currentStepIndex >= 0 && currentStepIndex < steps.Count)
+        {
+            ShowStepOnCard(currentStepIndex, steps[currentStepIndex]);
+        }
     }
 
     private void OnDestroy()
@@ -160,11 +170,17 @@ public class TutorialManager : MonoBehaviour
     private void Start()
     {
         EnsureCurriculumUpgraded();
-        HideTutorialCard();
 
         if (SceneManager.GetActiveScene().name == "Tutorial")
         {
-            SetupTutorialSceneGatesAndStart();
+            if (barrierHost == null)
+            {
+                SetupTutorialSceneGatesAndStart();
+            }
+        }
+        else if (!isStepActive)
+        {
+            HideTutorialCard();
         }
     }
 
@@ -280,7 +296,7 @@ public class TutorialManager : MonoBehaviour
             {
                 stepName = "움직임",
                 stepTitle = "기본 이동",
-                dialogueText = "[A], [D] 또는 방향키로 좌우로 이동하세요.",
+                dialogueText = "[A], [D] 키로 좌우로 이동하세요.",
                 condition = TutorialCondition.MoveHorizontal,
                 targetCount = 5,
                 delayBeforeNext = 1.0f,
@@ -377,6 +393,9 @@ public class TutorialManager : MonoBehaviour
 
     private IEnumerator EnsureTutorialSceneStartedRoutine()
     {
+        // UI.OnSceneLoaded / ZoneManager.Start / TutorialManager.Start가 모두 끝난 다음 프레임에 시작
+        yield return null;
+
         float waited = 0f;
         while (waited < 3f)
         {
@@ -954,7 +973,8 @@ public class TutorialManager : MonoBehaviour
     {
         if (UI.Instance == null) return;
 
-        UI.Instance.ShowDialogue(step.dialogueText);
+        string dialogue = KeyBindingManager.FormatTutorialText(step.dialogueText);
+        UI.Instance.ShowDialogue(dialogue);
         if (UI.Instance.talkPanel != null)
         {
             uiStyler = TutorialUIStyler.AttachOrGet(UI.Instance.talkPanel, UI.Instance.talkText);
@@ -973,7 +993,7 @@ public class TutorialManager : MonoBehaviour
                 index + 1,
                 steps.Count,
                 title,
-                step.dialogueText,
+                dialogue,
                 initialProgress,
                 initialBadge);
         }

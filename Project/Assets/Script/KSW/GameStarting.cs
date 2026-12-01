@@ -169,7 +169,11 @@ public class GameStarting : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (newGameWarningPanel != null && newGameWarningPanel.activeSelf)
+            if (KeyBindingPanel.HandleEscape())
+            {
+                // 키 설정 패널에서 처리됨
+            }
+            else if (newGameWarningPanel != null && newGameWarningPanel.activeSelf)
             {
                 CloseNewGameWarning();
             }
