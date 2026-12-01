@@ -53,7 +53,7 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 1.05f, 0.9f, 2.7f);
+            float scale = Mathf.Clamp(targetRadius * 0.80f, 0.85f, 1.45f);
             transform.position = targetCenter;
 
             // 1. 강렬한 크리티컬 X-스타버스트 섬광
@@ -164,7 +164,7 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 0.95f, 0.8f, 2.3f);
+            float scale = Mathf.Clamp(targetRadius * 0.78f, 0.80f, 1.35f);
             transform.position = targetCenter;
 
             // 1. 피격 대상에서 터져 나오는 에메랄드/민트 생명력 입자
@@ -281,7 +281,7 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 1.0f, 0.85f, 2.5f);
+            float scale = Mathf.Clamp(targetRadius * 0.80f, 0.85f, 1.40f);
             transform.position = targetCenter;
 
             // 1. 고전압 시안·블루 스타버스트 섬광
@@ -392,7 +392,7 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 1.0f, 0.85f, 2.5f);
+            float scale = Mathf.Clamp(targetRadius * 0.80f, 0.85f, 1.40f);
             transform.position = targetCenter;
 
             // 1. 순백색 고휘도 스타버스트 섬광

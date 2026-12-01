@@ -206,7 +206,7 @@ public class EnemyHitParticles : MonoBehaviour
         followSprite = targetSprite;
         transform.position = worldCenter;
 
-        float scale = Mathf.Clamp(targetExtent * 0.85f, 0.75f, 2.2f);
+        float scale = Mathf.Clamp(targetExtent * 0.70f, 0.75f, 1.35f);
         GetStancePalette(stance, out Color highlight, out Color core, out Color tail);
         ApplyAppearance(scale, highlight, core, tail, sortingLayerId, baseSortingOrder);
 

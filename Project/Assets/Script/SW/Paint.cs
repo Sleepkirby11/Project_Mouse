@@ -211,12 +211,12 @@ public class Paint : MonoBehaviour
 
             damageable.TakeDamage(damage);
             bool hitBlocked = enemyStatus != null && enemyStatus.WasBlockedThisFrame;
-            if (!wasAlreadyDead && !hitBlocked)
+            if (enemyStatus != null && !wasAlreadyDead && !hitBlocked)
             {
                 TutorialManager.NotifyAttackHitTarget(isSkill);
             }
 
-            if (isSkill && playerStatus != null && !wasAlreadyDead)
+            if (isSkill && playerStatus != null && enemyStatus != null && !wasAlreadyDead)
             {
                 if (!hitBlocked)
                 {
