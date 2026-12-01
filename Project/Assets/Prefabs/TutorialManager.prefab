@@ -54,7 +54,8 @@ MonoBehaviour:
     closeOnComplete: 0
   - stepName: "\uC810\uD504"
     stepTitle: "\uC810\uD504"
-    dialogueText: "[Space]\uB97C \uB20C\uB7EC \uC810\uD504\uD558\uC138\uC694."
+    dialogueText: "[Space]\uB97C \uB20C\uB7EC \uC810\uD504\uD558\uC138\uC694.\n\uB204\uB974\uB294
+      \uC2DC\uAC04\uC5D0 \uB530\uB77C \uC810\uD504 \uAC15\uB3C4\uAC00 \uB2EC\uB77C\uC9D1\uB2C8\uB2E4."
     condition: 2
     targetCount: 2
     delayBeforeNext: 1
@@ -77,9 +78,8 @@ MonoBehaviour:
     closeOnComplete: 0
   - stepName: "\uC0C9 \uBCC0\uACBD"
     stepTitle: "\uC2A4\uD0E0\uC2A4 \uBCC0\uACBD"
-    dialogueText: "[Tab]\uC744 \uB20C\uB7EC \uC2A4\uD0E0\uC2A4\uB97C \uB450 \uBC88
-      \uBC14\uAFB8\uC138\uC694.\n\uC2A4\uD0E0\uC2A4\uAC04 \uAD00\uACC4\uB294 [\uC124\uC815
-      - Guide]\uC5D0\uC11C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    dialogueText: "[Tab]\uC744 \uB20C\uB7EC \uC2A4\uD0E0\uC2A4\uB97C \uBCC0\uACBD\uD558\uC138\uC694.\n\uC2A4\uD0E0\uC2A4\uAC04
+      \uAD00\uACC4\uB294 [\uC124\uC815 - Guide]\uC5D0\uC11C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     condition: 5
     targetCount: 2
     delayBeforeNext: 1.05

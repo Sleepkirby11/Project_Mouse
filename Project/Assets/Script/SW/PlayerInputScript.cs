@@ -76,12 +76,9 @@ public class PlayerInputScript : MonoBehaviour
         {
             return;
         }
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
         //키 입력 시작
         if (context.started)
@@ -115,12 +112,9 @@ public class PlayerInputScript : MonoBehaviour
             return;
         }
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         if (context.started)
@@ -141,12 +135,9 @@ public class PlayerInputScript : MonoBehaviour
             return;
         }
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         if (context.started)
@@ -183,12 +174,9 @@ public class PlayerInputScript : MonoBehaviour
     {
         if (!EnsurePlayerReady()) return;
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         if(context.started && player.interactable != null)
@@ -212,7 +200,7 @@ public class PlayerInputScript : MonoBehaviour
             {
                 return;
             }
-            if (GameManager.instance != null && GameManager.instance.isSetting)
+            if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
             {
                 return;
             }
@@ -256,12 +244,9 @@ public class PlayerInputScript : MonoBehaviour
             return;
         }
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         if (context.started)
@@ -283,12 +268,9 @@ public class PlayerInputScript : MonoBehaviour
             return;
         }
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         //스킬과 일반 공격 구분
@@ -438,12 +420,9 @@ public class PlayerInputScript : MonoBehaviour
         {
             return;
         }
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
         if(player.status.currentCoolTime < player.status.coolTime)
         {
@@ -478,12 +457,9 @@ public class PlayerInputScript : MonoBehaviour
             return;
         }
 
-        if(GameManager.instance != null)
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
         {
-            if(GameManager.instance.isSetting)
-            {
-                return;
-            }
+            return;
         }
 
         //스킬과 일반 공격 구분

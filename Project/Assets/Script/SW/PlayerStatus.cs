@@ -867,12 +867,17 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         {
             ResetStatus();
         }
-        playerAnim.SetBool("IsWalk", false);
-        playerComp.JumpAnimUpdate(false);
+        ResumePlayerAnim();
         if (playerComp != null)
         {
-            playerComp.isSkill = false;
+            playerComp.ResetStateOnSceneLoad();
             playerComp.ResetSkillParticle();
+        }
+        else if (playerAnim != null)
+        {
+            playerAnim.SetBool("IsWalk", false);
+            playerAnim.SetBool("IsJump", false);
+            playerAnim.SetBool("IsFalling", false);
         }
         if (StatusImage.instance != null)
         {

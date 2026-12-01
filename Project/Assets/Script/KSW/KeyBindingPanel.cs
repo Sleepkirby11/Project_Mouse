@@ -12,8 +12,8 @@ using TMPro;
 public class KeyBindingPanel : MonoBehaviour
 {
     private const string PanelName = "KeyBindingPanel";
-    private const float RowStartY = 224f;
-    private const float RowStep = 58f;
+    private const float RowStartY = 232f;
+    private const float RowStep = 52f;
 
     private static readonly Color InkDark = new Color(0.22f, 0.12f, 0.10f, 1f);
     private static readonly Color InkLabel = new Color(0.24f, 0.13f, 0.11f, 1f);
@@ -142,22 +142,22 @@ public class KeyBindingPanel : MonoBehaviour
         {
             int slot = i;
             RectTransform row = SettingsUIStyler.EnsureRowContainer(
-                frame, "KeyRow_" + (KeyBindSlot)i, new Vector2(0f, RowStartY - RowStep * i), new Vector2(480f, 48f));
+                frame, "KeyRow_" + (KeyBindSlot)i, new Vector2(0f, RowStartY - RowStep * i), new Vector2(480f, 44f));
 
             SettingsUIStyler.EnsureTmpLabel(row, "Label", KeyBindingManager.SlotLabels[i], font, 24f, InkLabel,
                 new Vector2(0.5f, 0.5f), new Vector2(-113f, 0f), new Vector2(240f, 36f), TextAlignmentOptions.MidlineLeft);
 
-            Button keyBtn = SettingsUIStyler.EnsureDisplayButton(row, "KeyBox", new Vector2(151f, 0f), new Vector2(172f, 38f),
+            Button keyBtn = SettingsUIStyler.EnsureDisplayButton(row, "KeyBox", new Vector2(151f, 0f), new Vector2(172f, 36f),
                 insetSprite != null ? insetSprite : buttonSprite, BoxIdle);
             keyButtons[i] = keyBtn;
             keyTexts[i] = SettingsUIStyler.EnsureTmpButtonLabel(keyBtn.transform, "-", font, 20f);
             keyBtn.onClick.AddListener(() => StartListening(slot));
         }
 
-        SettingsUIStyler.EnsureDividerRule(frame, "ButtonsDivider", -158f);
+        SettingsUIStyler.EnsureDividerRule(frame, "ButtonsDivider", -168f);
 
         hintText = SettingsUIStyler.EnsureTmpLabel(frame, "Hint", "Click a box, then press a new key", font, 18f, InkSoft,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -188f), new Vector2(500f, 28f), TextAlignmentOptions.Center);
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -194f), new Vector2(500f, 28f), TextAlignmentOptions.Center);
 
         // 하단 버튼 (Reset / Back)
         CreateBottomButton(frame, "Reset", "Reset", new Vector2(-125f, 94f), buttonSprite, font, OnClickReset);
