@@ -148,10 +148,12 @@ public class SettingsUIStyler : MonoBehaviour
     public static void AttachButtonClickSound(Button btn)
     {
         if (btn == null) return;
-        if (btn.GetComponent<UIButtonSound>() == null)
+        UIButtonSound sound = btn.GetComponent<UIButtonSound>();
+        if (sound == null)
         {
-            btn.gameObject.AddComponent<UIButtonSound>();
+            sound = btn.gameObject.AddComponent<UIButtonSound>();
         }
+        sound.EnsureListener();
     }
 
     private static void StyleMainMenuButtons(Transform menuTf)
@@ -521,7 +523,7 @@ public class SettingsUIStyler : MonoBehaviour
         if (fsToggleBtn != null)
         {
             fullscreenBoxImage = fsToggleBtn.GetComponent<Image>();
-            fsToggleBtn.onClick.RemoveAllListeners();
+            fsToggleBtn.onClick.RemoveListener(OnClickToggleFullscreen);
             fsToggleBtn.onClick.AddListener(OnClickToggleFullscreen);
 
             Transform checkTf = fsToggleBtn.transform.Find("Checkmark");
@@ -575,7 +577,7 @@ public class SettingsUIStyler : MonoBehaviour
         if (resolutionPrevButton != null)
         {
             resolutionPrevText = EnsureTmpButtonLabel(resolutionPrevButton.transform, "<", tmpFont, 22f);
-            resolutionPrevButton.onClick.RemoveAllListeners();
+            resolutionPrevButton.onClick.RemoveListener(OnClickPrevResolution);
             resolutionPrevButton.onClick.AddListener(OnClickPrevResolution);
         }
 
@@ -589,7 +591,7 @@ public class SettingsUIStyler : MonoBehaviour
         if (resolutionValueButton != null)
         {
             resolutionValueText = EnsureTmpButtonLabel(resolutionValueButton.transform, "1920 x 1080", tmpFont, 20f);
-            resolutionValueButton.onClick.RemoveAllListeners();
+            resolutionValueButton.onClick.RemoveListener(OnClickNextResolution);
             resolutionValueButton.onClick.AddListener(OnClickNextResolution);
         }
 
@@ -603,7 +605,7 @@ public class SettingsUIStyler : MonoBehaviour
         if (resolutionNextButton != null)
         {
             resolutionNextText = EnsureTmpButtonLabel(resolutionNextButton.transform, ">", tmpFont, 22f);
-            resolutionNextButton.onClick.RemoveAllListeners();
+            resolutionNextButton.onClick.RemoveListener(OnClickNextResolution);
             resolutionNextButton.onClick.AddListener(OnClickNextResolution);
         }
     }
@@ -1506,9 +1508,19 @@ public class UIButtonSound : MonoBehaviour
 
     private void Awake()
     {
-        cachedButton = GetComponent<Button>();
+        EnsureListener();
+    }
+
+    public void EnsureListener()
+    {
+        if (cachedButton == null)
+        {
+            cachedButton = GetComponent<Button>();
+        }
+
         if (cachedButton != null)
         {
+            cachedButton.onClick.RemoveListener(PlayClickSound);
             cachedButton.onClick.AddListener(PlayClickSound);
         }
     }
