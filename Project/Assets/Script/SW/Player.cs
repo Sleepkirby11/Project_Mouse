@@ -176,6 +176,10 @@ public class Player : MonoBehaviour
         if (isCanMove && status.CanMove) //status 스크립트에서 움직임 가능 여부 받아오게 수정
         {
             Move();
+            if (anim != null && !status.IsKnockbacked && !status.IsBound)
+            {
+                anim.SetBool("IsWalk", Mathf.Abs(inputVec.x) > 0.01f);
+            }
         }
         else if(!isCanMove && status.CanMove)
         {
@@ -519,6 +523,11 @@ public class Player : MonoBehaviour
     //넉백 상태 종료 후 처리 함수
     public void OnKnockbackEnd()
     {
+        SyncMoveInput();
+    }
+
+    public void SyncMoveInput()
+    {
         // 인풋 시스템에서 현재 이동 입력 값을 직접 읽어옴 (WASD, 방향키, 패드 등 모두 지원)
         if (playerInput != null)
         {
@@ -535,14 +544,53 @@ public class Player : MonoBehaviour
             inputVec.x = (KeyBindingManager.IsPressed(KeyBindSlot.MoveRight) ? speed : 0)
                 + (KeyBindingManager.IsPressed(KeyBindSlot.MoveLeft) ? -speed : 0);
         }
-        if (inputVec.x > 0)
+
+        if (sprite != null)
         {
-            sprite.flipX = false;
+            if (inputVec.x > 0)
+            {
+                sprite.flipX = false;
+            }
+            else if (inputVec.x < 0)
+            {
+                sprite.flipX = true;
+            }
         }
-        else if (inputVec.x < 0)
+
+        if (anim != null && status != null && status.CanMove)
         {
-            sprite.flipX = true;
+            anim.SetBool("IsWalk", Mathf.Abs(inputVec.x) > 0.01f);
         }
+    }
+
+    public void ResetStateOnSceneLoad()
+    {
+        isCanMove = true;
+        jumpCount = 2;
+        isDashReady = false;
+        isSkill = false;
+        DashLine();
+
+        if (dashParticle != null)
+        {
+            DashParticleEnd();
+            dashParticle.SetActive(false);
+        }
+
+        if (cursor != null) cursor.isMove = false;
+        if (groundCursor != null) groundCursor.isMove = false;
+        if (UI.Instance != null) UI.Instance.ActivePal(false);
+
+        if (anim != null)
+        {
+            anim.ResetTrigger("Hit");
+            anim.ResetTrigger("Dead");
+            anim.SetBool("IsJump", false);
+            anim.SetBool("IsFalling", false);
+            anim.SetBool("IsWalk", false);
+        }
+
+        SyncMoveInput();
     }
 
 

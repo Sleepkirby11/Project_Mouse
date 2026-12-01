@@ -17,6 +17,7 @@ public enum KeyBindSlot
     Jump = 4,
     Stance = 5,
     Dash = 6,
+    FastFall = 7,
 }
 
 /// <summary>
@@ -26,12 +27,12 @@ public enum KeyBindSlot
 /// </summary>
 public static class KeyBindingManager
 {
-    public const int SlotCount = 7;
+    public const int SlotCount = 8;
     private const string PrefPrefix = "KeyBind_";
     private const string KeyboardPrefix = "<Keyboard>/";
 
-    private static readonly string[] ActionNames = { "Skill", "GuideLine", "Move", "Move", "Jump", "Stance", "Sprint" };
-    private static readonly string[] CompositeParts = { null, null, "left", "right", null, null, null };
+    private static readonly string[] ActionNames = { "Skill", "GuideLine", "Move", "Move", "Jump", "Stance", "Sprint", "Down" };
+    private static readonly string[] CompositeParts = { null, null, "left", "right", null, null, null, null };
     private static readonly string[] DefaultPaths =
     {
         "<Keyboard>/w",
@@ -41,6 +42,7 @@ public static class KeyBindingManager
         "<Keyboard>/space",
         "<Keyboard>/tab",
         "<Keyboard>/leftCtrl",
+        "<Keyboard>/s",
     };
 
     public static readonly string[] SlotLabels =
@@ -52,12 +54,13 @@ public static class KeyBindingManager
         "Jump",
         "Change Stance",
         "Dash",
+        "Fast Fall",
     };
 
-    // 변경 불가능한 다른 기능에 이미 쓰이는 키 (메뉴, 공격(Enter), 급강하, 상호작용)
+    // 변경 불가능한 다른 기능에 이미 쓰이는 키 (메뉴, 공격(Enter), 상호작용)
     private static readonly HashSet<string> ReservedKeyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "escape", "enter", "s", "f",
+        "escape", "enter", "f",
     };
 
     private static readonly string[] s_paths = new string[SlotCount];
@@ -307,7 +310,7 @@ public static class KeyBindingManager
     public static string BuildGuideControlsText()
     {
         return GetDisplayName(KeyBindSlot.MoveLeft) + ", " + GetDisplayName(KeyBindSlot.MoveRight) + "  :  Move\n"
-            + "S  :  Fast Fall\n"
+            + GetDisplayName(KeyBindSlot.FastFall) + "  :  Fast Fall\n"
             + GetDisplayName(KeyBindSlot.Skill) + "  :  Skill\n"
             + GetDisplayName(KeyBindSlot.Stance) + "  :  Change Stance\n"
             + GetDisplayName(KeyBindSlot.Jump) + "  :  Jump\n"
