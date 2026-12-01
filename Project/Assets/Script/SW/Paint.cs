@@ -166,6 +166,20 @@ public class Paint : MonoBehaviour
             col.enabled = true;
             initialLifeTime = lifeTime > 0f ? lifeTime : 0.5f;
             paintVFX?.OnActivate(trailPositions, positionCount, initialLifeTime, isSkill);
+
+            bool isGroundLine = (col != null && !col.isTrigger) || gameObject.CompareTag("Ground");
+            if (isGroundLine)
+            {
+                TutorialManager.NotifyGroundCreated(trailLength);
+            }
+            else if (isSkill)
+            {
+                TutorialManager.NotifySkillAttackCast(trailLength);
+            }
+            else
+            {
+                TutorialManager.NotifyNormalAttackCast(trailLength);
+            }
         }
     }
 
@@ -196,10 +210,14 @@ public class Paint : MonoBehaviour
             }
 
             damageable.TakeDamage(damage);
+            bool hitBlocked = enemyStatus != null && enemyStatus.WasBlockedThisFrame;
+            if (!wasAlreadyDead && !hitBlocked)
+            {
+                TutorialManager.NotifyAttackHitTarget(isSkill);
+            }
+
             if (isSkill && playerStatus != null && !wasAlreadyDead)
             {
-                bool hitBlocked = enemyStatus != null && enemyStatus.WasBlockedThisFrame;
-
                 if (!hitBlocked)
                 {
                     if (playerStatus.currentStance == PlayerStatus.Stance.Red)

@@ -246,6 +246,7 @@ public class PlayerInputScript : MonoBehaviour
                 }
 
                 player.jumpCount--;
+                TutorialManager.NotifyAirDashPerformed();
             }
             return;
         }
@@ -424,6 +425,7 @@ public class PlayerInputScript : MonoBehaviour
             player.RefreshSkillParticle(playActivationBurst: player.isSkill);
 
             StatusImage.instance.ChangeImage((int)player.status.currentStance, player.isSkill);
+            TutorialManager.NotifyStanceChanged(player.status.currentStance);
         }
     }
 
@@ -460,6 +462,7 @@ public class PlayerInputScript : MonoBehaviour
             else
                 player.SkillBool(false);
             StatusImage.instance.ChangeImage((int)player.status.currentStance, player.isSkill);
+            TutorialManager.NotifyStanceChanged(player.status.currentStance);
         }
     }
 
@@ -567,6 +570,7 @@ public class PlayerInputScript : MonoBehaviour
         if(context.started)
         {
             player.guideLine.SetActive(player.guideLine.activeSelf ? false : true);
+            TutorialManager.NotifyGuideLineToggled();
         }
     }
 }
