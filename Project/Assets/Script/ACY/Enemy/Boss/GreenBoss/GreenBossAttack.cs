@@ -577,8 +577,15 @@ public class GreenBossAttack : MonoBehaviour, IHitReaction
         return positions;
     }
 
+    private static bool hasShownFlowerTip = false;
+
     private void SpawnOneFlower(float x)
     {
+        if (!hasShownFlowerTip)
+        {
+            hasShownFlowerTip = true;
+            TutorialManager.ShowTip("[TIP]", "꽃 트랩은 유리한 스탠스 공격으로 \n파훼 가능합니다.", 3.0f);
+        }
         Vector2 rayOrigin = new Vector2(x, 90f);
         RaycastHit2D hit = Physics2D.Raycast(rayOrigin, Vector2.down, 30f, groundLayer);
 

@@ -236,6 +236,11 @@ public class TutorialUIStyler : MonoBehaviour
             titleText.color = InkTitleColor;
         }
 
+        if (checkBoxImage != null)
+        {
+            checkBoxImage.gameObject.SetActive(true);
+        }
+
         if (checkMarkImage != null)
         {
             checkMarkImage.enabled = false;
@@ -243,8 +248,44 @@ public class TutorialUIStyler : MonoBehaviour
 
         if (statusText != null)
         {
+            statusText.gameObject.SetActive(true);
             statusText.color = InkSubtleColor;
             statusText.text = statusLabel ?? string.Empty;
+        }
+
+        if (bodyText != null)
+        {
+            bodyText.text = description ?? string.Empty;
+            AdjustCardHeightForText(bodyText.text);
+        }
+    }
+
+    public void ShowTip(string tipTitle, string description)
+    {
+        if (!initialized) return;
+
+        gameObject.SetActive(true);
+        settleTimer = 0f;
+        if (rootRect != null)
+        {
+            rootRect.localScale = Vector3.one;
+            rootRect.anchoredPosition = new Vector2(MarginRight, MarginTop);
+        }
+
+        if (titleText != null)
+        {
+            titleText.text = string.IsNullOrEmpty(tipTitle) ? "팁" : tipTitle;
+            titleText.color = InkTitleColor;
+        }
+
+        if (checkBoxImage != null)
+        {
+            checkBoxImage.gameObject.SetActive(false);
+        }
+
+        if (statusText != null)
+        {
+            statusText.gameObject.SetActive(false);
         }
 
         if (bodyText != null)
