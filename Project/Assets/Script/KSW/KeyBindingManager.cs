@@ -296,7 +296,7 @@ public static class KeyBindingManager
 
         return text
             .Replace("[A], [D] 또는 방향키로", "[" + left + "], [" + right + "] 키로")
-            .Replace("[A], [D] 키로", "[" + left + "], [" + right + "] 키로")
+            .Replace("[A], [D]", "[" + left + "], [" + right + "]")
             .Replace("[Space]를", "[" + jump + "] 키를")
             .Replace("[R]을", "[" + guide + "] 키를")
             .Replace("[Tab]을", "[" + stance + "] 키를")
