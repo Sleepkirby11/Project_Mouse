@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class TutorialManager : MonoBehaviour
 {
@@ -9,25 +10,28 @@ public class TutorialManager : MonoBehaviour
 
     public enum TutorialCondition
     {
-        None,            // 대화 상자 클릭/엔터 등으로 넘어감
-        MoveHorizontal,  // A/D 키를 눌러 좌우로 이동
-        Jump,            // Space 키 등으로 점프
-        Dash,            // 마우스 방향 대시 (Shift 등)
-        Attack,          // 마우스 드래그 일반 공격 선 그리기 완료
-        StanceChange,    // 스탠스 변경 (Tab 등)
-        MakeGround,      // 발판 그리기 완료
-        Skill            // 스킬 사용 (W 등)
+        None = 0,            // 대화 상자 클릭/엔터 등으로 넘어감
+        MoveHorizontal = 1,  // A/D 키로 일정 거리 좌우 이동
+        Jump = 2,            // Space 키 점프 횟수 달성
+        Dash = 3,            // 점프 후 공중에서 Ctrl 조준 대시 횟수 달성
+        Attack = 4,          // 좌클릭 드래그 일반 공격 적중(또는 발동) 횟수 달성
+        StanceChange = 5,    // Tab 홀드로 실제 스탠스 색상 변경 횟수 달성
+        MakeGround = 6,      // 우클릭 드래그 발판 생성 횟수 달성
+        Skill = 7,           // W 활성화 후 좌클릭 드래그 스킬 공격 발동 달성
+        GuideLine = 8        // R 키 사거리 가이드라인 토글 달성
     }
 
     [System.Serializable]
     public class TutorialStep
     {
-        public string stepName; // 인스펙터 식별용
+        public string stepName;              // 인스펙터 및 세이브 식별용 이름
+        public string stepTitle;             // 카드 상단 표시 제목
         [TextArea(3, 5)]
-        public string dialogueText; // 표시될 텍스트
-        public TutorialCondition condition; // 넘어가는 조건
-        public float delayBeforeNext = 0.5f; // 조건 충족 후 대기 시간
-        public bool closeOnComplete = false; // 이 단계 완료 후 대화창을 닫을지 여부
+        public string dialogueText;          // 표시될 본문 설명 텍스트
+        public TutorialCondition condition;  // 넘어가는 조건
+        public int targetCount = 1;          // 목표 달성 횟수 (MoveHorizontal은 이동 거리 m)
+        public float delayBeforeNext = 1.15f;// 완료 연출 유지 시간(초)
+        public bool closeOnComplete = false; // 이 단계 완료 후 대화창을 닫을지 여부 (구간 종료)
     }
 
     [Header("튜토리얼 단계 정의")]
@@ -37,15 +41,76 @@ public class TutorialManager : MonoBehaviour
     private bool isStepActive = false;
     private bool isStepCompleted = false;
 
-    // 완료된 튜토리얼 단계 이름을 기록하여 세션 동안 유지
-    private HashSet<string> completedStepNames = new HashSet<string>();
+    // 완료된 튜토리얼 단계 이름을 기록하여 세션/세이브 동안 유지
+    private readonly HashSet<string> completedStepNames = new HashSet<string>();
 
-    // 조건 감지를 위한 상태 저장 변수들
+    // 진행 중 다른 트리거 존에 진입했을 때 스킵/덮어쓰기 대신 순차 대기시키는 큐
+    private readonly Queue<int> pendingStepQueue = new Queue<int>();
+
+    // Tutorial 씬 전용 구간 봉인 장벽 리스트
+    private readonly List<TutorialBarrier> activeBarriers = new List<TutorialBarrier>();
+    private GameObject barrierHost;
+
+    private TutorialUIStyler uiStyler;
     private PlayerInput playerInput;
-    private PlayerStatus.Stance initialStance;
-    private bool stanceChanged = false;
-    private bool attackDrawingStarted = false;
-    private bool makeGroundDrawingStarted = false;
+
+    // 현재 단계 진행도 추적 상태
+    private int currentActionCount = 0;
+    private float accumulatedMoveDist = 0f;
+    private float prevPlayerX = 0f;
+    private bool hasPrevPlayerX = false;
+    private bool jumpReadyForNextTakeoff = true;
+    private PlayerStatus.Stance lastObservedStance;
+    private bool initialGuideLineActive = false;
+    private int lastHitCountedFrame = -1;
+
+    #region Static Action Hooks (Called by Paint / PlayerInputScript)
+
+    public static void NotifyGuideLineToggled()
+    {
+        if (Instance == null) return;
+        Instance.OnGuideLineToggled();
+    }
+
+    public static void NotifyAirDashPerformed()
+    {
+        if (Instance == null) return;
+        Instance.OnAirDashPerformed();
+    }
+
+    public static void NotifyNormalAttackCast(float trailLength)
+    {
+        if (Instance == null) return;
+        Instance.OnNormalAttackCast(trailLength);
+    }
+
+    public static void NotifySkillAttackCast(float trailLength)
+    {
+        if (Instance == null) return;
+        Instance.OnSkillAttackCast(trailLength);
+    }
+
+    public static void NotifyGroundCreated(float trailLength)
+    {
+        if (Instance == null) return;
+        Instance.OnGroundCreated(trailLength);
+    }
+
+    public static void NotifyAttackHitTarget(bool isSkill)
+    {
+        if (Instance == null) return;
+        Instance.OnAttackHitTarget(isSkill);
+    }
+
+    public static void NotifyStanceChanged(PlayerStatus.Stance newStance)
+    {
+        if (Instance == null) return;
+        Instance.OnStanceChanged(newStance);
+    }
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
@@ -53,10 +118,10 @@ public class TutorialManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            EnsureCurriculumUpgraded();
         }
         else
         {
-            // 이미 존재하는 인스턴스에 현재 씬의 튜토리얼 단계를 병합하고, 자신은 파괴함
             Instance.MergeSteps(this.steps);
             Destroy(gameObject);
         }
@@ -64,12 +129,12 @@ public class TutorialManager : MonoBehaviour
 
     private void OnEnable()
     {
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void OnDisable()
     {
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void OnDestroy()
@@ -80,59 +145,275 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    private void Start()
     {
-        // 씬 전환 시 진행 중인 튜토리얼 코루틴 및 상태 리셋
+        EnsureCurriculumUpgraded();
+        HideTutorialCard();
+
+        if (SceneManager.GetActiveScene().name == "Tutorial")
+        {
+            SetupTutorialSceneGatesAndStart();
+        }
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
         StopAllCoroutines();
         isStepActive = false;
         isStepCompleted = false;
         currentStepIndex = -1;
+        pendingStepQueue.Clear();
+        ClearBarriers();
+        HideTutorialCard();
 
         if (scene.name == "Tutorial")
         {
             completedStepNames.Clear();
-        }
-    }
-
-    private void Start()
-    {
-        // 첫 진입 시 대화창을 기본적으로 닫아둡니다.
-        if (UI.Instance != null)
-        {
-            UI.Instance.HideDialogue();
+            SetupTutorialSceneGatesAndStart();
         }
     }
 
     private void Update()
     {
-        if (!isStepActive || isStepCompleted || currentStepIndex < 0 || currentStepIndex >= steps.Count) 
+        if (!isStepActive || isStepCompleted || currentStepIndex < 0 || currentStepIndex >= steps.Count)
             return;
 
         TutorialStep currentStep = steps[currentStepIndex];
 
-        // 플레이어 레퍼런스 및 PlayerInput 캐싱
         if (playerInput == null && Player.instance != null)
         {
             playerInput = Player.instance.GetComponent<PlayerInput>();
         }
 
-        if (CheckCondition(currentStep.condition))
+        MaintainTutorialPracticeResources(currentStep.condition);
+
+        if (currentStep.condition == TutorialCondition.None)
         {
-            StartCoroutine(CompleteStepRoutine(currentStep));
-        }
-        else if (currentStep.condition == TutorialCondition.None)
-        {
-            // None인 경우, 클릭 또는 일반 대화 진행 키(Enter, Space 등) 입력 시 진행
             if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
             {
                 StartCoroutine(CompleteStepRoutine(currentStep));
             }
+            return;
+        }
+
+        if (EvaluateStepProgress(currentStep, out float progress01, out string badgeLabel))
+        {
+            StartCoroutine(CompleteStepRoutine(currentStep));
+        }
+        else if (uiStyler != null)
+        {
+            uiStyler.UpdateProgress(progress01, badgeLabel);
         }
     }
 
-    /// <summary>
-    /// 다른 씬에서 튜토리얼 매니저의 단계들을 병합할 때 사용합니다.
-    /// </summary>
+    #endregion
+
+    #region Curriculum & Scene Gate Setup
+
+    private void EnsureCurriculumUpgraded()
+    {
+        bool hasLegacyMarkup = steps != null && steps.Exists(s => s != null && !string.IsNullOrEmpty(s.dialogueText) && s.dialogueText.Contains("<color="));
+        int makeGroundIdx = steps != null ? steps.FindIndex(s => s != null && s.stepName == "발판") : -1;
+        int dashIdx = steps != null ? steps.FindIndex(s => s != null && s.stepName == "대시") : -1;
+        TutorialStep attackStep = steps != null ? steps.Find(s => s != null && s.stepName == "공격") : null;
+        bool hasOldGrouping = (makeGroundIdx >= 0 && dashIdx >= 0 && makeGroundIdx < dashIdx) ||
+                              (attackStep != null && attackStep.closeOnComplete);
+
+        bool needsUpgrade = steps == null ||
+                            steps.Count == 0 ||
+                            hasLegacyMarkup ||
+                            hasOldGrouping ||
+                            !steps.Exists(s => s != null && s.stepName == "사거리 표시");
+
+        if (!needsUpgrade)
+        {
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (steps[i] == null) continue;
+                if (steps[i].targetCount <= 0) steps[i].targetCount = 1;
+                if (steps[i].delayBeforeNext < 0.8f) steps[i].delayBeforeNext = 1.05f;
+                if (string.IsNullOrEmpty(steps[i].stepTitle)) steps[i].stepTitle = steps[i].stepName;
+            }
+            return;
+        }
+
+        List<TutorialStep> extraCustomSteps = new List<TutorialStep>();
+        HashSet<string> coreNames = new HashSet<string>
+        {
+            "움직임", "점프", "사거리 표시", "공격", "색 변경", "스킬", "대시", "발판"
+        };
+
+        if (steps != null)
+        {
+            for (int i = 0; i < steps.Count; i++)
+            {
+                TutorialStep existing = steps[i];
+                if (existing != null && !string.IsNullOrEmpty(existing.stepName) && !coreNames.Contains(existing.stepName))
+                {
+                    extraCustomSteps.Add(existing);
+                }
+            }
+        }
+
+        steps = BuildDefaultCurriculum();
+        steps.AddRange(extraCustomSteps);
+    }
+
+    private static List<TutorialStep> BuildDefaultCurriculum()
+    {
+        return new List<TutorialStep>
+        {
+            // ── 허수아비 구간: 기본 이동 + 공격·스탠스·스킬 일괄 진행 (Gate 1 해제 조건: "스킬") ──
+            new TutorialStep
+            {
+                stepName = "움직임",
+                stepTitle = "기본 이동",
+                dialogueText = "[A], [D] 또는 방향키로 좌우로 이동하세요.",
+                condition = TutorialCondition.MoveHorizontal,
+                targetCount = 5,
+                delayBeforeNext = 1.0f,
+                closeOnComplete = false
+            },
+            new TutorialStep
+            {
+                stepName = "점프",
+                stepTitle = "점프",
+                dialogueText = "[Space]를 눌러 두 번 점프하세요.",
+                condition = TutorialCondition.Jump,
+                targetCount = 2,
+                delayBeforeNext = 1.0f,
+                closeOnComplete = false
+            },
+            new TutorialStep
+            {
+                stepName = "사거리 표시",
+                stepTitle = "사거리 표시",
+                dialogueText = "[R]을 눌러 사거리 표시를 켜거나 끄세요.",
+                condition = TutorialCondition.GuideLine,
+                targetCount = 1,
+                delayBeforeNext = 1.0f,
+                closeOnComplete = false
+            },
+            new TutorialStep
+            {
+                stepName = "공격",
+                stepTitle = "일반 공격",
+                dialogueText = "[좌클릭 드래그]로 허수아비를 두 번 공격하세요.",
+                condition = TutorialCondition.Attack,
+                targetCount = 2,
+                delayBeforeNext = 1.05f,
+                closeOnComplete = false
+            },
+            new TutorialStep
+            {
+                stepName = "색 변경",
+                stepTitle = "스탠스 변경",
+                dialogueText = "[Tab]을 누른 채 마우스로 색상을 두 번 바꾸세요.",
+                condition = TutorialCondition.StanceChange,
+                targetCount = 2,
+                delayBeforeNext = 1.05f,
+                closeOnComplete = false
+            },
+            new TutorialStep
+            {
+                stepName = "스킬",
+                stepTitle = "스킬 사용",
+                dialogueText = "[W] 후 [좌클릭 드래그]로 허수아비에 스킬을 쓰세요.\n상세 정보는 [설정 - Guide]에서 볼 수 있습니다.",
+                condition = TutorialCondition.Skill,
+                targetCount = 1,
+                delayBeforeNext = 1.2f,
+                closeOnComplete = true
+            },
+
+            // ── 절벽 구간: 공중 대시 (Gate 2 해제 조건: "대시") ──
+            new TutorialStep
+            {
+                stepName = "대시",
+                stepTitle = "공중 대시",
+                dialogueText = "점프 중 [왼쪽 Ctrl]로 조준 후 떼어\n공중 대시를 두 번 사용하세요.",
+                condition = TutorialCondition.Dash,
+                targetCount = 2,
+                delayBeforeNext = 1.15f,
+                closeOnComplete = true
+            },
+
+            // ── 그린필드 트리거 전용: 발판 생성 ──
+            new TutorialStep
+            {
+                stepName = "발판",
+                stepTitle = "발판 생성",
+                dialogueText = "[우클릭 드래그]로 밟고 설 발판을 그리세요.\n상세 정보는 [설정 - Guide]에서 볼 수 있습니다.",
+                condition = TutorialCondition.MakeGround,
+                targetCount = 1,
+                delayBeforeNext = 1.15f,
+                closeOnComplete = true
+            }
+        };
+    }
+
+    private void SetupTutorialSceneGatesAndStart()
+    {
+        ClearBarriers();
+
+        barrierHost = new GameObject("TutorialStageGates");
+        activeBarriers.Add(TutorialBarrier.Create(barrierHost.transform, "Gate_Stage1_DummyCombat", 24.5f, -9f, "스킬"));
+        activeBarriers.Add(TutorialBarrier.Create(barrierHost.transform, "Gate_Stage2_AirDash", 86.4f, -2f, "대시"));
+
+        SyncBarriersWithCompletedSteps(playEffect: false);
+        StartCoroutine(EnsureTutorialSceneStartedRoutine());
+    }
+
+    private IEnumerator EnsureTutorialSceneStartedRoutine()
+    {
+        float waited = 0f;
+        while (waited < 3f)
+        {
+            bool zoneReady = ZoneManager.Instance == null || !ZoneManager.Instance.IsInitializingFirstZone;
+            if (zoneReady && Player.instance != null && UI.Instance != null)
+            {
+                break;
+            }
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        // 세이브 복원 직후 장벽 상태 재동기화
+        SyncBarriersWithCompletedSteps(playEffect: false);
+
+        if (SceneManager.GetActiveScene().name == "Tutorial" && !isStepActive && !IsStepCompleted("움직임"))
+        {
+            TriggerTutorialStep("움직임");
+        }
+    }
+
+    private void SyncBarriersWithCompletedSteps(bool playEffect)
+    {
+        for (int i = 0; i < activeBarriers.Count; i++)
+        {
+            TutorialBarrier barrier = activeBarriers[i];
+            if (barrier == null || barrier.IsUnlocked) continue;
+
+            if (IsStepCompleted(barrier.UnlockStepName))
+            {
+                barrier.Unlock(playEffect);
+            }
+        }
+    }
+
+    private void ClearBarriers()
+    {
+        activeBarriers.Clear();
+        if (barrierHost != null)
+        {
+            Destroy(barrierHost);
+            barrierHost = null;
+        }
+    }
+
+    #endregion
+
+    #region Public API & Queue Control
+
     public void MergeSteps(List<TutorialStep> newSteps)
     {
         if (newSteps == null) return;
@@ -146,22 +427,17 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// 특정 이름의 튜토리얼이 이미 완료되었는지 확인합니다.
-    /// </summary>
     public bool IsStepCompleted(string stepName)
     {
         if (string.IsNullOrEmpty(stepName)) return false;
         return completedStepNames.Contains(stepName);
     }
 
-    /// <summary>
-    /// 특정 인덱스의 튜토리얼이 이미 완료되었는지 확인합니다.
-    /// </summary>
     public bool IsStepCompleted(int index)
     {
-        if (index < 0 || index >= steps.Count) return false;
-        string name = steps[index].stepName;
+        int resolved = ResolveLegacyIndexIfNeeded(index);
+        if (resolved < 0 || resolved >= steps.Count) return false;
+        string name = steps[resolved].stepName;
         return !string.IsNullOrEmpty(name) && completedStepNames.Contains(name);
     }
 
@@ -176,6 +452,7 @@ public class TutorialManager : MonoBehaviour
         isStepActive = false;
         isStepCompleted = false;
         currentStepIndex = -1;
+        pendingStepQueue.Clear();
         completedStepNames.Clear();
 
         if (savedSteps != null)
@@ -189,28 +466,19 @@ public class TutorialManager : MonoBehaviour
             }
         }
 
-        if (UI.Instance != null)
-        {
-            UI.Instance.HideDialogue();
-        }
+        SyncBarriersWithCompletedSteps(playEffect: false);
+        HideTutorialCard();
     }
 
-    /// <summary>
-    /// 특정 이름으로 튜토리얼 단계를 실행합니다.
-    /// </summary>
     public void TriggerTutorialStep(string stepName)
     {
         if (string.IsNullOrEmpty(stepName)) return;
-
-        if (completedStepNames.Contains(stepName))
-        {
-            return;
-        }
+        if (completedStepNames.Contains(stepName)) return;
 
         int index = steps.FindIndex(s => s.stepName == stepName);
         if (index >= 0)
         {
-            TriggerTutorialStep(index);
+            EnqueueOrStartStep(index);
         }
         else
         {
@@ -218,185 +486,494 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// 특정 인덱스의 튜토리얼 단계를 강제로 실행합니다. (트리거 존 등에서 호출)
-    /// </summary>
     public void TriggerTutorialStep(int stepIndex)
     {
-        if (stepIndex < 0 || stepIndex >= steps.Count)
+        int resolvedIndex = ResolveLegacyIndexIfNeeded(stepIndex);
+        if (resolvedIndex < 0 || resolvedIndex >= steps.Count)
         {
             Debug.LogWarning($"[TutorialManager] Invalid step index: {stepIndex}");
             return;
         }
 
-        // 이미 완료된 단계면 무시
-        string stepName = steps[stepIndex].stepName;
+        EnqueueOrStartStep(resolvedIndex);
+    }
+
+    private int ResolveLegacyIndexIfNeeded(int rawIndex)
+    {
+        // 기존 프리팹의 레거시 인덱스(3 = "대시")로 호출되었을 때 "공격"이 이미 끝났다면 "대시"로 안전 매핑
+        if (rawIndex == 3 && rawIndex < steps.Count && steps[rawIndex].stepName == "공격")
+        {
+            bool attackDoneOrActive = IsStepCompleted("공격") || (isStepActive && IsIndexInActiveChain(rawIndex));
+            if (attackDoneOrActive)
+            {
+                int dashIdx = steps.FindIndex(s => s.stepName == "대시");
+                if (dashIdx >= 0) return dashIdx;
+            }
+        }
+        return rawIndex;
+    }
+
+    private void EnqueueOrStartStep(int targetIndex)
+    {
+        if (targetIndex < 0 || targetIndex >= steps.Count) return;
+
+        string stepName = steps[targetIndex].stepName;
         if (!string.IsNullOrEmpty(stepName) && completedStepNames.Contains(stepName))
         {
             return;
         }
 
-        // 현재 이미 작동 중인 단계와 동일하면 중복 작동하지 않음
-        if (isStepActive && currentStepIndex == stepIndex)
-            return;
+        // 이미 진행 중인 단계가 있으면 절대 덮어쓰거나 스킵하지 않고 큐에 순서대로 대기시킴
+        if (isStepActive)
+        {
+            if (IsIndexInActiveChain(targetIndex))
+            {
+                return;
+            }
 
-        StopAllCoroutines();
-        StartStep(stepIndex);
+            if (!pendingStepQueue.Contains(targetIndex))
+            {
+                pendingStepQueue.Enqueue(targetIndex);
+                Debug.Log($"[TutorialManager] Step {targetIndex} ({stepName}) 대기열 등록 (현재 진행 중: {currentStepIndex})");
+            }
+            return;
+        }
+
+        StartStep(targetIndex);
     }
+
+    private bool IsIndexInActiveChain(int targetIndex)
+    {
+        if (!isStepActive || currentStepIndex < 0 || targetIndex < currentStepIndex)
+        {
+            return false;
+        }
+
+        for (int i = currentStepIndex; i < steps.Count; i++)
+        {
+            if (i == targetIndex) return true;
+            if (steps[i].closeOnComplete) break;
+        }
+        return false;
+    }
+
+    #endregion
+
+    #region Step Execution & Condition Evaluation
 
     private void StartStep(int index)
     {
+        // 이미 완료된 단계는 건너뛰고 체인 내 다음 미완료 단계 탐색
+        while (index < steps.Count && !string.IsNullOrEmpty(steps[index].stepName) && completedStepNames.Contains(steps[index].stepName))
+        {
+            if (steps[index].closeOnComplete)
+            {
+                TryStartNextQueuedStepOrHide();
+                return;
+            }
+            index++;
+        }
+
+        if (index < 0 || index >= steps.Count)
+        {
+            TryStartNextQueuedStepOrHide();
+            return;
+        }
+
         currentStepIndex = index;
         isStepActive = true;
         isStepCompleted = false;
 
         TutorialStep step = steps[index];
+        ResetConditionTracking(step);
 
-        // UI에 대화창 텍스트 표시
-        if (UI.Instance != null)
-        {
-            UI.Instance.ShowDialogue(step.dialogueText);
-        }
-
-        // 조건 감지를 위한 상태 초기화
-        if (Player.instance != null)
-        {
-            if (Player.instance.status != null)
-            {
-                initialStance = Player.instance.status.currentStance;
-            }
-        }
-        stanceChanged = false;
-        attackDrawingStarted = false;
-        makeGroundDrawingStarted = false;
-
-        Debug.Log($"[TutorialManager] Step {index} 시작: {step.stepName} (조건: {step.condition})");
+        ShowStepOnCard(index, step);
+        Debug.Log($"[TutorialManager] Step {index} 시작: {step.stepName} (조건: {step.condition}, 목표: {step.targetCount})");
     }
 
-    private bool CheckCondition(TutorialCondition condition)
+    private void ResetConditionTracking(TutorialStep step)
     {
+        currentActionCount = 0;
+        accumulatedMoveDist = 0f;
+        hasPrevPlayerX = false;
+        lastHitCountedFrame = -1;
+
+        if (Player.instance != null)
+        {
+            prevPlayerX = Player.instance.transform.position.x;
+            hasPrevPlayerX = true;
+            jumpReadyForNextTakeoff = Player.instance.jumpCount >= 2 || Player.instance.IsGrounded();
+
+            if (Player.instance.status != null)
+            {
+                lastObservedStance = Player.instance.status.currentStance;
+            }
+
+            if (Player.instance.guideLine != null)
+            {
+                initialGuideLineActive = Player.instance.guideLine.activeSelf;
+            }
+        }
+
+        // 실습 편의: 스킬/발판 단계 진입 시 특수 잉크와 쿨타임을 즉시 준비 상태로 보정
+        if (Player.instance != null && Player.instance.status != null)
+        {
+            if (SceneManager.GetActiveScene().name == "Tutorial" && step.condition == TutorialCondition.Skill)
+            {
+                Player.instance.status.currentCoolTime = Player.instance.status.coolTime;
+                Player.instance.status.specialInk = Player.instance.status.maxSpecialInk;
+                Player.instance.InkUIUpdate();
+                UI.Instance?.UpdateCoolTimeBar();
+            }
+            else if (step.condition == TutorialCondition.MakeGround &&
+                     Player.instance.status.specialInk < Player.instance.status.RightClickInkCost + 4f)
+            {
+                Player.instance.status.specialInk = Player.instance.status.maxSpecialInk;
+                Player.instance.InkUIUpdate();
+            }
+        }
+    }
+
+    private void MaintainTutorialPracticeResources(TutorialCondition condition)
+    {
+        if (SceneManager.GetActiveScene().name != "Tutorial" || Player.instance == null || Player.instance.status == null)
+        {
+            return;
+        }
+
+        PlayerStatus status = Player.instance.status;
+
+        // 스킬 실습 도중 짧은 오클릭 등으로 쿨타임이 걸렸을 때 대기 시간 없이 바로 재시도 가능하도록 지원
+        if (condition == TutorialCondition.Skill && !Player.instance.isSkill && currentActionCount == 0)
+        {
+            bool cursorDrawing = Player.instance.cursor != null && Player.instance.cursor.isMove;
+            if (!cursorDrawing)
+            {
+                if (status.currentCoolTime < status.coolTime)
+                {
+                    status.currentCoolTime = status.coolTime;
+                    UI.Instance?.UpdateCoolTimeBar();
+                }
+                float minNeeded = Mathf.Max(4f, status.LeftClickSkillInkCost + 2f);
+                if (status.specialInk < minNeeded)
+                {
+                    status.specialInk = status.maxSpecialInk;
+                    Player.instance.InkUIUpdate();
+                }
+            }
+        }
+        else if (condition == TutorialCondition.MakeGround && currentActionCount == 0)
+        {
+            bool groundDrawing = Player.instance.groundCursor != null && Player.instance.groundCursor.isMove;
+            if (!groundDrawing && status.specialInk < status.RightClickInkCost + 4f)
+            {
+                status.specialInk = status.maxSpecialInk;
+                Player.instance.InkUIUpdate();
+            }
+        }
+    }
+
+    private bool EvaluateStepProgress(TutorialStep step, out float progress01, out string badgeLabel)
+    {
+        int target = Mathf.Max(1, step.targetCount);
+        progress01 = 0f;
+        badgeLabel = $"0 / {target}";
+
         if (Player.instance == null) return false;
 
-        switch (condition)
+        switch (step.condition)
         {
             case TutorialCondition.MoveHorizontal:
-                // 이동 입력 축이 활성화되었거나 실제 속도가 있을 때
-                if (playerInput != null)
+            {
+                float currentX = Player.instance.transform.position.x;
+                if (hasPrevPlayerX)
                 {
-                    var moveAction = playerInput.actions.FindAction("Move");
-                    if (moveAction != null)
+                    float delta = Mathf.Abs(currentX - prevPlayerX);
+                    if (delta > 0.001f && delta < 0.75f)
                     {
-                        Vector2 moveVal = moveAction.ReadValue<Vector2>();
-                        if (Mathf.Abs(moveVal.x) > 0.1f) return true;
+                        accumulatedMoveDist += delta;
                     }
                 }
-                return Mathf.Abs(Player.instance.inputVec.x) > 0.1f || Mathf.Abs(Player.instance.rigid.linearVelocityX) > 0.1f;
+                prevPlayerX = currentX;
+                hasPrevPlayerX = true;
+
+                float targetDist = Mathf.Max(2f, target);
+                progress01 = Mathf.Clamp01(accumulatedMoveDist / targetDist);
+                badgeLabel = $"{Mathf.RoundToInt(progress01 * 100f)}%";
+                return accumulatedMoveDist >= targetDist;
+            }
 
             case TutorialCondition.Jump:
-                // 점프 액션이 트리거되었거나 jumpCount가 줄어든 경우
-                if (playerInput != null)
+            {
+                if (Player.instance.jumpCount >= 2 && Player.instance.IsGrounded() && Mathf.Abs(Player.instance.rigid.linearVelocityY) < 0.5f)
                 {
-                    var jumpAction = playerInput.actions.FindAction("Jump");
-                    if (jumpAction != null && jumpAction.triggered) return true;
+                    jumpReadyForNextTakeoff = true;
                 }
-                return Player.instance.jumpCount == 1 && Player.instance.rigid.linearVelocityY > 0.1f;
+                else if (jumpReadyForNextTakeoff && Player.instance.jumpCount == 1 && Player.instance.rigid.linearVelocityY > 1.5f)
+                {
+                    jumpReadyForNextTakeoff = false;
+                    currentActionCount++;
+                }
 
-            case TutorialCondition.Dash:
-                // 대시 액션이 트리거되었거나 대시로 인해 jumpCount가 0이 된 경우
-                if (playerInput != null)
+                progress01 = Mathf.Clamp01((float)currentActionCount / target);
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return currentActionCount >= target;
+            }
+
+            case TutorialCondition.GuideLine:
+            {
+                if (currentActionCount == 0 && Player.instance.guideLine != null && Player.instance.guideLine.activeSelf != initialGuideLineActive)
                 {
-                    // 현재 프로젝트의 InputActionAsset에서는 대시가 'Sprint'로 명명되어 있습니다.
-                    var dashAction = playerInput.actions.FindAction("Sprint") ?? playerInput.actions.FindAction("Dash");
-                    if (dashAction != null && dashAction.triggered) return true;
+                    currentActionCount = 1;
                 }
-                return Player.instance.jumpCount == 0;
+                progress01 = Mathf.Clamp01((float)currentActionCount / target);
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return currentActionCount >= target;
+            }
 
             case TutorialCondition.Attack:
-                // 일반 공격 드래그 시작 감지
-                if (Player.instance.cursor != null)
-                {
-                    if (Player.instance.cursor.isMove)
-                    {
-                        attackDrawingStarted = true;
-                    }
-                    // 그리기 시작한 후, 마우스를 떼어서 isMove가 다시 false가 되었을 때 완료로 판정
-                    if (attackDrawingStarted && !Player.instance.cursor.isMove)
-                    {
-                        return true;
-                    }
-                }
-                return false;
+            {
+                progress01 = Mathf.Clamp01((float)currentActionCount / target);
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return currentActionCount >= target;
+            }
 
             case TutorialCondition.StanceChange:
-                if (playerInput != null)
-                {
-                    var stanceAction = playerInput.actions.FindAction("Stance");
-                    if (stanceAction != null && stanceAction.triggered) return true;
-                }
-                // 스탠스가 초기값에서 변경되었는지 체크
-                if (Player.instance.status != null && Player.instance.status.currentStance != initialStance)
-                {
-                    stanceChanged = true;
-                }
-                return stanceChanged;
-
-            case TutorialCondition.MakeGround:
-                // 발판 그리기 드래그 시작 감지
-                if (Player.instance.groundCursor != null)
-                {
-                    if (Player.instance.groundCursor.isMove)
-                    {
-                        makeGroundDrawingStarted = true;
-                    }
-                    // 발판 그리기 완료 감지
-                    if (makeGroundDrawingStarted && !Player.instance.groundCursor.isMove)
-                    {
-                        return true;
-                    }
-                }
-                return false;
+            {
+                progress01 = Mathf.Clamp01((float)currentActionCount / target);
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return currentActionCount >= target;
+            }
 
             case TutorialCondition.Skill:
-                if (playerInput != null)
+            {
+                if (currentActionCount >= target)
                 {
-                    var skillAction = playerInput.actions.FindAction("Skill");
-                    if (skillAction != null && skillAction.triggered) return true;
+                    progress01 = 1f;
+                    return true;
                 }
-                // 플레이어 스킬 활성화 상태 확인
-                return Player.instance.isSkill;
+
+                progress01 = Player.instance.isSkill ? 0.5f : 0f;
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return false;
+            }
+
+            case TutorialCondition.MakeGround:
+            {
+                if (currentActionCount >= target)
+                {
+                    progress01 = 1f;
+                    return true;
+                }
+
+                bool drawing = Player.instance.groundCursor != null && Player.instance.groundCursor.isMove;
+                progress01 = drawing ? 0.5f : 0f;
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return false;
+            }
+
+            case TutorialCondition.Dash:
+            {
+                progress01 = Mathf.Clamp01((float)currentActionCount / target);
+                badgeLabel = $"{Mathf.Min(currentActionCount, target)} / {target}";
+                return currentActionCount >= target;
+            }
 
             default:
                 return false;
         }
     }
 
+    private void OnGuideLineToggled()
+    {
+        if (!IsCurrentCondition(TutorialCondition.GuideLine)) return;
+        currentActionCount++;
+    }
+
+    private void OnAirDashPerformed()
+    {
+        if (!IsCurrentCondition(TutorialCondition.Dash)) return;
+        currentActionCount++;
+    }
+
+    private void OnNormalAttackCast(float trailLength)
+    {
+        if (!IsCurrentCondition(TutorialCondition.Attack)) return;
+        if (trailLength < 0.6f) return;
+
+        // 주변에 타격할 허수아비/적이 없는 씬에서의 폴백 판정
+        if (!HasNearbyEnemyTarget(38f))
+        {
+            currentActionCount++;
+        }
+    }
+
+    private void OnSkillAttackCast(float trailLength)
+    {
+        if (!IsCurrentCondition(TutorialCondition.Skill)) return;
+        if (trailLength < 0.45f) return;
+
+        // 주변에 허수아비/적이 없을 때의 폴백 판정 (허수아비가 있으면 실제 적중 시 카운트)
+        if (!HasNearbyEnemyTarget(38f))
+        {
+            currentActionCount++;
+        }
+    }
+
+    private void OnGroundCreated(float trailLength)
+    {
+        if (!IsCurrentCondition(TutorialCondition.MakeGround)) return;
+        if (trailLength < 0.55f) return;
+        currentActionCount++;
+    }
+
+    private void OnAttackHitTarget(bool isSkill)
+    {
+        if (lastHitCountedFrame == Time.frameCount) return;
+
+        if (IsCurrentCondition(TutorialCondition.Attack) ||
+            (IsCurrentCondition(TutorialCondition.Skill) && isSkill))
+        {
+            lastHitCountedFrame = Time.frameCount;
+            currentActionCount++;
+        }
+    }
+
+    private void OnStanceChanged(PlayerStatus.Stance newStance)
+    {
+        if (!IsCurrentCondition(TutorialCondition.StanceChange)) return;
+        if (newStance == lastObservedStance) return;
+
+        lastObservedStance = newStance;
+        currentActionCount++;
+    }
+
+    private bool IsCurrentCondition(TutorialCondition expected)
+    {
+        return isStepActive &&
+               !isStepCompleted &&
+               currentStepIndex >= 0 &&
+               currentStepIndex < steps.Count &&
+               steps[currentStepIndex].condition == expected;
+    }
+
+    private static bool HasNearbyEnemyTarget(float radius)
+    {
+        if (Player.instance == null) return false;
+        Vector3 p = Player.instance.transform.position;
+        float sqrRadius = radius * radius;
+
+        EnemyStatus[] enemies = FindObjectsByType<EnemyStatus>(FindObjectsSortMode.None);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            EnemyStatus e = enemies[i];
+            if (e == null || !e.gameObject.activeInHierarchy || e.CurrentHP <= 0) continue;
+            if ((e.transform.position - p).sqrMagnitude <= sqrRadius)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    #endregion
+
+    #region Completion & UI Presentation
+
     private IEnumerator CompleteStepRoutine(TutorialStep step)
     {
         isStepCompleted = true;
-        Debug.Log($"[TutorialManager] Step {currentStepIndex} 조건 충족. 대기 시간: {step.delayBeforeNext}초");
 
-        yield return new WaitForSeconds(step.delayBeforeNext);
-
-        // 완료 기록 추가
         if (!string.IsNullOrEmpty(step.stepName))
         {
             completedStepNames.Add(step.stepName);
             SaveManager.MarkDirty();
         }
 
+        // 구간 마지막 단계라면 봉인 장벽 즉시 해체 연출 재생
+        SyncBarriersWithCompletedSteps(playEffect: true);
+
+        if (AudioManager.instance != null)
+        {
+            AudioManager.instance.PlayUIClick();
+        }
+
+        if (uiStyler != null)
+        {
+            uiStyler.ShowCompleted("완료");
+        }
+
+        float holdTime = Mathf.Max(0.95f, step.delayBeforeNext);
+        yield return new WaitForSeconds(holdTime);
+
         if (step.closeOnComplete)
         {
             isStepActive = false;
-            if (UI.Instance != null)
-            {
-                UI.Instance.HideDialogue();
-            }
-            Debug.Log($"[TutorialManager] Step {currentStepIndex} 완료 및 대화창 닫힘.");
+            TryStartNextQueuedStepOrHide();
         }
         else
         {
-            // 다음 단계로 바로 진행
             StartStep(currentStepIndex + 1);
         }
     }
+
+    private void TryStartNextQueuedStepOrHide()
+    {
+        while (pendingStepQueue.Count > 0)
+        {
+            int nextQueued = pendingStepQueue.Dequeue();
+            if (nextQueued >= 0 && nextQueued < steps.Count)
+            {
+                string nextName = steps[nextQueued].stepName;
+                if (string.IsNullOrEmpty(nextName) || !completedStepNames.Contains(nextName))
+                {
+                    StartStep(nextQueued);
+                    return;
+                }
+            }
+        }
+
+        isStepActive = false;
+        currentStepIndex = -1;
+        HideTutorialCard();
+    }
+
+    private void ShowStepOnCard(int index, TutorialStep step)
+    {
+        if (UI.Instance == null) return;
+
+        UI.Instance.ShowDialogue(step.dialogueText);
+        if (UI.Instance.talkPanel != null)
+        {
+            uiStyler = TutorialUIStyler.AttachOrGet(UI.Instance.talkPanel, UI.Instance.talkText);
+        }
+
+        EvaluateStepProgress(step, out float initialProgress, out string initialBadge);
+        if (step.condition == TutorialCondition.None)
+        {
+            initialBadge = "클릭 / Enter";
+        }
+
+        if (uiStyler != null)
+        {
+            string title = !string.IsNullOrEmpty(step.stepTitle) ? step.stepTitle : step.stepName;
+            uiStyler.ShowStep(
+                index + 1,
+                steps.Count,
+                title,
+                step.dialogueText,
+                initialProgress,
+                initialBadge);
+        }
+    }
+
+    private void HideTutorialCard()
+    {
+        if (UI.Instance != null)
+        {
+            UI.Instance.HideDialogue();
+        }
+    }
+
+    #endregion
 }

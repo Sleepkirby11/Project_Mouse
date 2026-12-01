@@ -15,32 +15,49 @@ public class TutorialTriggerZone : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        // 씬 내 플레이어 레이어나 태그 검사
-        if (other.CompareTag("Player"))
+        TryTrigger(other);
+    }
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        if (!hasTriggered)
         {
-            if (triggerOnce && hasTriggered)
-                return;
-
-            if (TutorialManager.Instance != null)
-            {
-                if (!string.IsNullOrEmpty(stepName))
-                {
-                    // 이미 완료된 단계면 발동 안 함
-                    if (TutorialManager.Instance.IsStepCompleted(stepName))
-                        return;
-
-                    TutorialManager.Instance.TriggerTutorialStep(stepName);
-                }
-                else
-                {
-                    // 이미 완료된 단계면 발동 안 함
-                    if (TutorialManager.Instance.IsStepCompleted(stepIndex))
-                        return;
-
-                    TutorialManager.Instance.TriggerTutorialStep(stepIndex);
-                }
-                hasTriggered = true;
-            }
+            TryTrigger(other);
         }
+    }
+
+    private void TryTrigger(Collider2D other)
+    {
+        if (other == null || !other.CompareTag("Player"))
+            return;
+
+        if (triggerOnce && hasTriggered)
+            return;
+
+        if (TutorialManager.Instance == null)
+            return;
+
+        if (!string.IsNullOrEmpty(stepName))
+        {
+            if (TutorialManager.Instance.IsStepCompleted(stepName))
+            {
+                hasTriggered = true;
+                return;
+            }
+
+            TutorialManager.Instance.TriggerTutorialStep(stepName);
+        }
+        else
+        {
+            if (TutorialManager.Instance.IsStepCompleted(stepIndex))
+            {
+                hasTriggered = true;
+                return;
+                }
+
+            TutorialManager.Instance.TriggerTutorialStep(stepIndex);
+        }
+
+        hasTriggered = true;
     }
 }

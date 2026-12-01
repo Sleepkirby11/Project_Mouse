@@ -46,40 +46,67 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   steps:
   - stepName: "\uC6C0\uC9C1\uC784"
-    dialogueText: "A, D\uD0A4\uB97C \uB20C\uB7EC \uC88C\uC6B0\uB85C \uC6C0\uC9C1\uC774\uC138\uC694"
+    stepTitle: "\uAE30\uBCF8 \uC774\uB3D9"
+    dialogueText: "[A], [D] \uB610\uB294 \uBC29\uD5A5\uD0A4\uB85C \uC88C\uC6B0\uB85C
+      \uC774\uB3D9\uD558\uC138\uC694."
     condition: 1
-    delayBeforeNext: 0.5
+    targetCount: 5
+    delayBeforeNext: 1
     closeOnComplete: 0
   - stepName: "\uC810\uD504"
-    dialogueText: "Space\uB97C \uB20C\uB7EC \uC810\uD504\uD558\uC138\uC694"
+    stepTitle: "\uC810\uD504"
+    dialogueText: "[Space]\uB97C \uB20C\uB7EC \uC810\uD504\uD558\uC138\uC694."
     condition: 2
-    delayBeforeNext: 0.5
+    targetCount: 2
+    delayBeforeNext: 1
+    closeOnComplete: 0
+  - stepName: "\uC0AC\uAC70\uB9AC \uD45C\uC2DC"
+    stepTitle: "\uC0AC\uAC70\uB9AC \uD45C\uC2DC"
+    dialogueText: "[R]\uC744 \uB20C\uB7EC \uC0AC\uAC70\uB9AC \uD45C\uC2DC\uB97C \uB044\uAC70\uB098
+      \uCF1C\uC138\uC694."
+    condition: 8
+    targetCount: 2
+    delayBeforeNext: 1
     closeOnComplete: 0
   - stepName: "\uACF5\uACA9"
-    dialogueText: "\uB9C8\uC6B0\uC2A4 \uC67C\uCABD \uBC84\uD2BC\uC744 \uB4DC\uB798\uADF8\uD574
-      \uACF5\uACA9\uD558\uC138\uC694"
+    stepTitle: "\uC77C\uBC18 \uACF5\uACA9"
+    dialogueText: "[\uC88C\uD074\uB9AD \uB4DC\uB798\uADF8]\uB85C \uD5C8\uC218\uC544\uBE44\uB97C
+      \uACF5\uACA9\uD558\uC138\uC694.\n\uC77C\uBC18 \uC789\uD06C\uB97C \uC18C\uBAA8\uD569\uB2C8\uB2E4."
     condition: 4
-    delayBeforeNext: 0.5
-    closeOnComplete: 1
-  - stepName: "\uB300\uC2DC"
-    dialogueText: "\uC810\uD504 \uD6C4 \uC67C\uCABD \uCEE8\uD2B8\uB864\uC744 \uB20C\uB7EC
-      \uB300\uC2DC\uD558\uC138\uC694"
-    condition: 3
-    delayBeforeNext: 0.5
-    closeOnComplete: 1
-  - stepName: "\uBC1C\uD310"
-    dialogueText: "\uB9C8\uC6B0\uC2A4 \uC624\uB978\uCABD \uBC84\uD2BC\uC744 \n\uB4DC\uB798\uADF8\uD574
-      \uBC1C\uD310\uC744 \uB9CC\uB4DC\uC138\uC694"
-    condition: 6
-    delayBeforeNext: 0.5
-    closeOnComplete: 1
+    targetCount: 2
+    delayBeforeNext: 1.05
+    closeOnComplete: 0
   - stepName: "\uC0C9 \uBCC0\uACBD"
-    dialogueText: "Tab\uC744 \uB20C\uB7EC \uC2A4\uD0E0\uC2A4 \uBCC0\uACBD\uC774 \uAC00\uB2A5\uD569\uB2C8\uB2E4"
+    stepTitle: "\uC2A4\uD0E0\uC2A4 \uBCC0\uACBD"
+    dialogueText: "[Tab]\uC744 \uB20C\uB7EC \uC2A4\uD0E0\uC2A4\uB97C \uB450 \uBC88
+      \uBC14\uAFB8\uC138\uC694.\n\uC2A4\uD0E0\uC2A4\uAC04 \uAD00\uACC4\uB294 [\uC124\uC815
+      - Guide]\uC5D0\uC11C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     condition: 5
-    delayBeforeNext: 0.5
+    targetCount: 2
+    delayBeforeNext: 1.05
     closeOnComplete: 0
   - stepName: "\uC2A4\uD0AC"
-    dialogueText: "W\uB97C \uB20C\uB7EC \uC2A4\uD0AC \uC0AC\uC6A9\uC774 \uAC00\uB2A5\uD569\uB2C8\uB2E4"
+    stepTitle: "\uC2A4\uD0AC \uC0AC\uC6A9"
+    dialogueText: "[W] \uD6C4 [\uC88C\uD074\uB9AD \uB4DC\uB798\uADF8]\uB85C \uD5C8\uC218\uC544\uBE44\uC5D0
+      \uC2A4\uD0AC\uC744 \uC0AC\uC6A9\uD558\uC138\uC694.\n\uC0C1\uC138 \uC815\uBCF4\uB294
+      [\uC124\uC815 - Guide]\uC5D0\uC11C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     condition: 7
-    delayBeforeNext: 0.5
+    targetCount: 1
+    delayBeforeNext: 1.2
+    closeOnComplete: 1
+  - stepName: "\uB300\uC2DC"
+    stepTitle: "\uACF5\uC911 \uB300\uC2DC"
+    dialogueText: "\uC810\uD504 \uC911 [\uC67C\uCABD Ctrl]\uB85C \uB300\uC2DC\uB97C
+      \uC0AC\uC6A9\uD558\uC138\uC694."
+    condition: 3
+    targetCount: 2
+    delayBeforeNext: 1.15
+    closeOnComplete: 1
+  - stepName: "\uBC1C\uD310"
+    stepTitle: "\uBC1C\uD310 \uC0DD\uC131"
+    dialogueText: "[\uC6B0\uD074\uB9AD \uB4DC\uB798\uADF8]\uB85C \uBC1C\uD310\uC744
+      \uADF8\uB9AC\uC138\uC694.\n\uD2B9\uC218 \uC789\uD06C\uB97C \uC18C\uBAA8\uD569\uB2C8\uB2E4."
+    condition: 6
+    targetCount: 1
+    delayBeforeNext: 1.15
     closeOnComplete: 1
