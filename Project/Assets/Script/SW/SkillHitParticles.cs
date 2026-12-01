@@ -25,6 +25,7 @@ public static class SkillHitParticles
         private ParticleSystem mainPs;
         private ParticleSystem subPs;
         private ParticleSystem ringPs;
+        private ParticleSystem accentPs;
         private Coroutine routine;
 
         private struct OrbTrailItem
@@ -44,6 +45,7 @@ public static class SkillHitParticles
             mainPs = CreateChildPs("MainBurst");
             subPs = CreateChildPs("SubBurst");
             ringPs = CreateChildPs("RingBurst");
+            accentPs = CreateChildPs("AccentBurst");
         }
 
         public void PlayRedPowerHit(Vector3 targetCenter, float targetRadius)
@@ -51,51 +53,51 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 0.85f, 0.7f, 2.3f);
+            float scale = Mathf.Clamp(targetRadius * 1.05f, 0.9f, 2.7f);
             transform.position = targetCenter;
 
-            // 1. 크리티컬 X-스타버스트 섬광
+            // 1. 강렬한 크리티컬 X-스타버스트 섬광
             ConfigureBurstPs(
                 mainPs,
                 starMat,
-                sortingOrder: 262,
-                minLife: 0.16f, maxLife: 0.28f,
-                minSpeed: 0.2f, maxSpeed: 0.8f,
-                minSize: 0.9f * scale, maxSize: 1.5f * scale,
-                radius: 0.2f * scale,
+                sortingOrder: 523,
+                minLife: 0.18f, maxLife: 0.30f,
+                minSpeed: 0.25f, maxSpeed: 1.0f,
+                minSize: 1.75f * scale, maxSize: 2.55f * scale,
+                radius: 0.24f * scale,
                 gravity: 0f,
                 upwardVel: 0f,
                 noiseStr: 0f,
                 randomRot: true,
-                colorA: new Color(1f, 0.96f, 0.78f, 1f),
-                colorB: new Color(1f, 0.22f, 0.16f, 1f),
-                endColor: new Color(0.70f, 0.04f, 0.10f, 0f),
+                colorA: Color.white,
+                colorB: new Color(1f, 0.30f, 0.18f, 1f),
+                endColor: new Color(0.75f, 0.04f, 0.10f, 0f),
                 sizeCurve: new AnimationCurve(
-                    new Keyframe(0f, 0.4f),
-                    new Keyframe(0.2f, 1.15f),
+                    new Keyframe(0f, 0.45f),
+                    new Keyframe(0.18f, 1.28f),
                     new Keyframe(1f, 0.05f)
                 )
             );
 
-            // 2. 사방으로 튀는 고화력 크림슨·골드 스파크
+            // 2. 사방으로 폭발하는 고화력 크림슨·골드 스파크
             ConfigureBurstPs(
                 subPs,
                 diamondMat,
-                sortingOrder: 261,
-                minLife: 0.22f, maxLife: 0.44f,
-                minSpeed: 3.5f * scale, maxSpeed: 9.2f * scale,
-                minSize: 0.18f, maxSize: 0.38f,
-                radius: 0.25f * scale,
-                gravity: 0.2f,
-                upwardVel: 0.4f,
-                noiseStr: 0.5f,
+                sortingOrder: 522,
+                minLife: 0.26f, maxLife: 0.50f,
+                minSpeed: 5.5f * scale, maxSpeed: 13.0f * scale,
+                minSize: 0.24f, maxSize: 0.48f,
+                radius: 0.30f * scale,
+                gravity: 0.25f,
+                upwardVel: 0.5f,
+                noiseStr: 0.6f,
                 randomRot: true,
-                colorA: new Color(1f, 0.92f, 0.55f, 1f),
-                colorB: new Color(1f, 0.18f, 0.16f, 1f),
+                colorA: new Color(1f, 0.96f, 0.65f, 1f),
+                colorB: new Color(1f, 0.20f, 0.16f, 1f),
                 endColor: new Color(0.55f, 0.02f, 0.08f, 0f),
                 sizeCurve: new AnimationCurve(
                     new Keyframe(0f, 1f),
-                    new Keyframe(0.35f, 1.05f),
+                    new Keyframe(0.32f, 1.15f),
                     new Keyframe(1f, 0f)
                 )
             );
@@ -104,32 +106,57 @@ public static class SkillHitParticles
             ConfigureBurstPs(
                 ringPs,
                 ringMat,
-                sortingOrder: 260,
-                minLife: 0.20f, maxLife: 0.26f,
+                sortingOrder: 520,
+                minLife: 0.22f, maxLife: 0.32f,
                 minSpeed: 0f, maxSpeed: 0f,
-                minSize: 1.4f * scale, maxSize: 1.8f * scale,
+                minSize: 1.95f * scale, maxSize: 2.65f * scale,
                 radius: 0.02f,
                 gravity: 0f,
                 upwardVel: 0f,
                 noiseStr: 0f,
                 randomRot: true,
-                colorA: new Color(1f, 0.80f, 0.50f, 0.95f),
-                colorB: new Color(1f, 0.24f, 0.18f, 0.95f),
+                colorA: new Color(1f, 0.88f, 0.55f, 1f),
+                colorB: new Color(1f, 0.26f, 0.18f, 0.98f),
                 endColor: new Color(0.65f, 0.04f, 0.10f, 0f),
                 sizeCurve: new AnimationCurve(
                     new Keyframe(0f, 0.35f),
-                    new Keyframe(1f, 1.55f)
+                    new Keyframe(1f, 2.15f)
+                )
+            );
+
+            // 4. 타격 지점 고열 잔광 스파크
+            ConfigureBurstPs(
+                accentPs,
+                diamondMat,
+                sortingOrder: 521,
+                minLife: 0.20f, maxLife: 0.36f,
+                minSpeed: 2.0f * scale, maxSpeed: 5.2f * scale,
+                minSize: 0.26f, maxSize: 0.44f,
+                radius: 0.35f * scale,
+                gravity: -0.3f,
+                upwardVel: 0.9f,
+                noiseStr: 0.8f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(1f, 0.55f, 0.18f, 1f),
+                endColor: new Color(0.75f, 0.05f, 0.08f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.9f),
+                    new Keyframe(0.3f, 1.1f),
+                    new Keyframe(1f, 0f)
                 )
             );
 
             mainPs.Play(false);
-            mainPs.Emit(3);
+            mainPs.Emit(4);
             subPs.Play(false);
-            subPs.Emit(24);
+            subPs.Emit(34);
             ringPs.Play(false);
-            ringPs.Emit(2);
+            ringPs.Emit(3);
+            accentPs.Play(false);
+            accentPs.Emit(14);
 
-            routine = StartCoroutine(ReturnAfterDelay(0.55f));
+            routine = StartCoroutine(ReturnAfterDelay(0.62f));
         }
 
         public void PlayGreenHealHit(Vector3 targetCenter, float targetRadius, Transform playerTransform)
@@ -137,35 +164,60 @@ public static class SkillHitParticles
             EnsureBuilt();
             StopRunning();
 
-            float scale = Mathf.Clamp(targetRadius * 0.75f, 0.6f, 1.8f);
+            float scale = Mathf.Clamp(targetRadius * 0.95f, 0.8f, 2.3f);
             transform.position = targetCenter;
 
             // 1. 피격 대상에서 터져 나오는 에메랄드/민트 생명력 입자
             ConfigureBurstPs(
                 mainPs,
                 diamondMat,
-                sortingOrder: 261,
-                minLife: 0.22f, maxLife: 0.42f,
-                minSpeed: 2.0f * scale, maxSpeed: 5.2f * scale,
-                minSize: 0.18f, maxSize: 0.34f,
-                radius: 0.35f * scale,
+                sortingOrder: 521,
+                minLife: 0.26f, maxLife: 0.48f,
+                minSpeed: 3.0f * scale, maxSpeed: 7.5f * scale,
+                minSize: 0.22f, maxSize: 0.42f,
+                radius: 0.42f * scale,
                 gravity: -0.25f,
-                upwardVel: 1.0f,
-                noiseStr: 0.8f,
+                upwardVel: 1.1f,
+                noiseStr: 0.9f,
                 randomRot: true,
-                colorA: new Color(0.84f, 1f, 0.88f, 1f),
-                colorB: new Color(0.18f, 0.94f, 0.44f, 1f),
+                colorA: new Color(0.90f, 1f, 0.92f, 1f),
+                colorB: new Color(0.20f, 0.96f, 0.48f, 1f),
                 endColor: new Color(0.05f, 0.52f, 0.22f, 0f),
                 sizeCurve: new AnimationCurve(
-                    new Keyframe(0f, 0.8f),
-                    new Keyframe(0.3f, 1.1f),
+                    new Keyframe(0f, 0.85f),
+                    new Keyframe(0.3f, 1.18f),
                     new Keyframe(1f, 0f)
                 )
             );
             mainPs.Play(false);
-            mainPs.Emit(16);
+            mainPs.Emit(26);
 
-            // 2. 회복 대상 주변 피회복 '+' 십자 픽셀 파티클
+            // 2. 적 피격 지점의 에메랄드 흡수 파동 링
+            accentPs.transform.position = targetCenter;
+            ConfigureBurstPs(
+                accentPs,
+                ringMat,
+                sortingOrder: 522,
+                minLife: 0.20f, maxLife: 0.28f,
+                minSpeed: 0f, maxSpeed: 0f,
+                minSize: 1.65f * scale, maxSize: 2.25f * scale,
+                radius: 0.02f,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 0f,
+                randomRot: true,
+                colorA: new Color(0.92f, 1f, 0.92f, 1f),
+                colorB: new Color(0.22f, 0.96f, 0.48f, 0.95f),
+                endColor: new Color(0.06f, 0.55f, 0.24f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.40f),
+                    new Keyframe(1f, 1.95f)
+                )
+            );
+            accentPs.Play(false);
+            accentPs.Emit(2);
+
+            // 3. 회복 대상 주변 피회복 '+' 십자 픽셀 파티클
             if (playerTransform != null)
             {
                 Vector3 healCenter = ResolveTargetCenter(playerTransform);
@@ -173,21 +225,21 @@ public static class SkillHitParticles
                 ConfigureBurstPs(
                     subPs,
                     plusMat,
-                    sortingOrder: 262,
-                    minLife: 0.38f, maxLife: 0.65f,
-                    minSpeed: 0.3f, maxSpeed: 1.0f,
-                    minSize: 0.28f, maxSize: 0.44f,
-                    radius: 0.55f,
+                    sortingOrder: 523,
+                    minLife: 0.42f, maxLife: 0.70f,
+                    minSpeed: 0.35f, maxSpeed: 1.2f,
+                    minSize: 0.34f, maxSize: 0.52f,
+                    radius: 0.62f,
                     gravity: -0.35f,
-                    upwardVel: 1.8f,
+                    upwardVel: 1.9f,
                     noiseStr: 0.35f,
                     randomRot: false,
-                    colorA: new Color(0.88f, 1f, 0.88f, 1f),
+                    colorA: new Color(0.92f, 1f, 0.92f, 1f),
                     colorB: new Color(0.22f, 0.96f, 0.46f, 1f),
                     endColor: new Color(0.08f, 0.62f, 0.26f, 0f),
                     sizeCurve: new AnimationCurve(
-                        new Keyframe(0f, 0.65f),
-                        new Keyframe(0.25f, 1.1f),
+                        new Keyframe(0f, 0.7f),
+                        new Keyframe(0.25f, 1.15f),
                         new Keyframe(1f, 0.3f)
                     )
                 );
@@ -197,31 +249,228 @@ public static class SkillHitParticles
                 ConfigureBurstPs(
                     ringPs,
                     ringMat,
-                    sortingOrder: 260,
-                    minLife: 0.28f, maxLife: 0.36f,
+                    sortingOrder: 520,
+                    minLife: 0.28f, maxLife: 0.38f,
                     minSpeed: 0f, maxSpeed: 0f,
-                    minSize: 1.0f, maxSize: 1.25f,
+                    minSize: 1.35f, maxSize: 1.75f,
                     radius: 0.02f,
                     gravity: 0f,
                     upwardVel: 0f,
                     noiseStr: 0f,
                     randomRot: true,
-                    colorA: new Color(0.82f, 1f, 0.86f, 0.9f),
-                    colorB: new Color(0.20f, 0.95f, 0.44f, 0.9f),
+                    colorA: new Color(0.86f, 1f, 0.88f, 0.95f),
+                    colorB: new Color(0.20f, 0.95f, 0.44f, 0.95f),
                     endColor: new Color(0.06f, 0.55f, 0.24f, 0f),
                     sizeCurve: new AnimationCurve(
                         new Keyframe(0f, 0.4f),
-                        new Keyframe(1f, 1.45f)
+                        new Keyframe(1f, 1.75f)
                     )
                 );
 
                 subPs.Play(false);
-                subPs.Emit(7);
+                subPs.Emit(10);
                 ringPs.Play(false);
-                ringPs.Emit(1);
+                ringPs.Emit(2);
             }
 
             routine = StartCoroutine(GreenDrainRoutine(targetCenter, playerTransform));
+        }
+
+        public void PlayBlueShockHit(Vector3 targetCenter, float targetRadius)
+        {
+            EnsureBuilt();
+            StopRunning();
+
+            float scale = Mathf.Clamp(targetRadius * 1.0f, 0.85f, 2.5f);
+            transform.position = targetCenter;
+
+            // 1. 고전압 시안·블루 스타버스트 섬광
+            ConfigureBurstPs(
+                mainPs,
+                starMat,
+                sortingOrder: 523,
+                minLife: 0.16f, maxLife: 0.26f,
+                minSpeed: 0.2f, maxSpeed: 0.9f,
+                minSize: 1.70f * scale, maxSize: 2.40f * scale,
+                radius: 0.22f * scale,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 0f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(0.32f, 0.82f, 1f, 1f),
+                endColor: new Color(0.08f, 0.28f, 0.92f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.45f),
+                    new Keyframe(0.18f, 1.25f),
+                    new Keyframe(1f, 0.05f)
+                )
+            );
+
+            // 2. 불규칙하게 튀는 전기 스파크
+            ConfigureBurstPs(
+                subPs,
+                diamondMat,
+                sortingOrder: 522,
+                minLife: 0.22f, maxLife: 0.44f,
+                minSpeed: 5.2f * scale, maxSpeed: 12.0f * scale,
+                minSize: 0.22f, maxSize: 0.44f,
+                radius: 0.28f * scale,
+                gravity: 0.1f,
+                upwardVel: 0.2f,
+                noiseStr: 1.45f,
+                randomRot: true,
+                colorA: new Color(0.90f, 0.98f, 1f, 1f),
+                colorB: new Color(0.24f, 0.68f, 1f, 1f),
+                endColor: new Color(0.08f, 0.22f, 0.80f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 1f),
+                    new Keyframe(0.30f, 1.15f),
+                    new Keyframe(1f, 0f)
+                )
+            );
+
+            // 3. 전자기 충격파 링
+            ConfigureBurstPs(
+                ringPs,
+                ringMat,
+                sortingOrder: 520,
+                minLife: 0.20f, maxLife: 0.30f,
+                minSpeed: 0f, maxSpeed: 0f,
+                minSize: 1.90f * scale, maxSize: 2.55f * scale,
+                radius: 0.02f,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 0f,
+                randomRot: true,
+                colorA: new Color(0.86f, 0.98f, 1f, 1f),
+                colorB: new Color(0.26f, 0.72f, 1f, 0.98f),
+                endColor: new Color(0.08f, 0.28f, 0.85f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.35f),
+                    new Keyframe(1f, 2.05f)
+                )
+            );
+
+            // 4. 주변에서 점멸하는 보조 전기 플래시
+            ConfigureBurstPs(
+                accentPs,
+                starMat,
+                sortingOrder: 521,
+                minLife: 0.12f, maxLife: 0.22f,
+                minSpeed: 2.4f * scale, maxSpeed: 6.0f * scale,
+                minSize: 0.55f * scale, maxSize: 0.95f * scale,
+                radius: 0.45f * scale,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 1.1f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(0.45f, 0.88f, 1f, 1f),
+                endColor: new Color(0.10f, 0.36f, 0.95f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.7f),
+                    new Keyframe(0.25f, 1.15f),
+                    new Keyframe(1f, 0f)
+                )
+            );
+
+            mainPs.Play(false);
+            mainPs.Emit(4);
+            subPs.Play(false);
+            subPs.Emit(32);
+            ringPs.Play(false);
+            ringPs.Emit(3);
+            accentPs.Play(false);
+            accentPs.Emit(8);
+
+            routine = StartCoroutine(ReturnAfterDelay(0.55f));
+        }
+
+        public void PlayWhiteSkillHit(Vector3 targetCenter, float targetRadius)
+        {
+            EnsureBuilt();
+            StopRunning();
+
+            float scale = Mathf.Clamp(targetRadius * 1.0f, 0.85f, 2.5f);
+            transform.position = targetCenter;
+
+            // 1. 순백색 고휘도 스타버스트 섬광
+            ConfigureBurstPs(
+                mainPs,
+                starMat,
+                sortingOrder: 523,
+                minLife: 0.16f, maxLife: 0.28f,
+                minSpeed: 0.2f, maxSpeed: 0.8f,
+                minSize: 1.70f * scale, maxSize: 2.45f * scale,
+                radius: 0.22f * scale,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 0f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(0.92f, 0.96f, 1f, 1f),
+                endColor: new Color(0.68f, 0.76f, 0.88f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.45f),
+                    new Keyframe(0.18f, 1.25f),
+                    new Keyframe(1f, 0.05f)
+                )
+            );
+
+            // 2. 사방으로 튀는 백색 잉크·스파크
+            ConfigureBurstPs(
+                subPs,
+                diamondMat,
+                sortingOrder: 522,
+                minLife: 0.24f, maxLife: 0.46f,
+                minSpeed: 5.0f * scale, maxSpeed: 11.5f * scale,
+                minSize: 0.22f, maxSize: 0.44f,
+                radius: 0.28f * scale,
+                gravity: 0.25f,
+                upwardVel: 0.4f,
+                noiseStr: 0.5f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(0.86f, 0.92f, 1f, 1f),
+                endColor: new Color(0.58f, 0.66f, 0.78f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 1f),
+                    new Keyframe(0.32f, 1.12f),
+                    new Keyframe(1f, 0f)
+                )
+            );
+
+            // 3. 백색 충격파 링
+            ConfigureBurstPs(
+                ringPs,
+                ringMat,
+                sortingOrder: 520,
+                minLife: 0.20f, maxLife: 0.30f,
+                minSpeed: 0f, maxSpeed: 0f,
+                minSize: 1.85f * scale, maxSize: 2.50f * scale,
+                radius: 0.02f,
+                gravity: 0f,
+                upwardVel: 0f,
+                noiseStr: 0f,
+                randomRot: true,
+                colorA: Color.white,
+                colorB: new Color(0.90f, 0.94f, 1f, 0.95f),
+                endColor: new Color(0.65f, 0.74f, 0.86f, 0f),
+                sizeCurve: new AnimationCurve(
+                    new Keyframe(0f, 0.35f),
+                    new Keyframe(1f, 2.05f)
+                )
+            );
+
+            mainPs.Play(false);
+            mainPs.Emit(4);
+            subPs.Play(false);
+            subPs.Emit(30);
+            ringPs.Play(false);
+            ringPs.Emit(3);
+
+            routine = StartCoroutine(ReturnAfterDelay(0.55f));
         }
 
         public void PlaySpiritHealBurst(Vector3 bossCenter, float bossRadius, Color spiritAccent)
@@ -329,7 +578,7 @@ public static class SkillHitParticles
 
         private IEnumerator GreenDrainRoutine(Vector3 startCenter, Transform playerTransform)
         {
-            const int orbCount = 5;
+            const int orbCount = 7;
             const float travelDuration = 0.28f;
 
             if (playerTransform == null)
@@ -419,7 +668,7 @@ public static class SkillHitParticles
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.14f, 0.24f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.4f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.20f, 0.32f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.26f, 0.40f);
                 main.startColor = new ParticleSystem.MinMaxGradient(
                     new Color(0.88f, 1f, 0.90f, 1f),
                     new Color(0.22f, 0.96f, 0.46f, 1f)
@@ -451,7 +700,7 @@ public static class SkillHitParticles
                 if (pr != null)
                 {
                     pr.renderMode = ParticleSystemRenderMode.Billboard;
-                    pr.sortingOrder = 262;
+                    pr.sortingOrder = 522;
                     if (diamondMat != null) pr.sharedMaterial = diamondMat;
                 }
 
@@ -500,6 +749,11 @@ public static class SkillHitParticles
             {
                 ringPs.transform.localPosition = Vector3.zero;
                 ringPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+            if (accentPs != null)
+            {
+                accentPs.transform.localPosition = Vector3.zero;
+                accentPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }
 
@@ -634,6 +888,28 @@ public static class SkillHitParticles
         inst.gameObject.SetActive(true);
         activeInstances.Add(inst);
         inst.PlayGreenHealHit(targetCenter, targetRadius, playerTransform);
+    }
+
+    public static void SpawnBlueShockHit(Vector3 targetCenter, float targetRadius)
+    {
+        EnsureHostAndAssets();
+        EffectInstance inst = AcquireInstance();
+        if (inst == null) return;
+
+        inst.gameObject.SetActive(true);
+        activeInstances.Add(inst);
+        inst.PlayBlueShockHit(targetCenter, targetRadius);
+    }
+
+    public static void SpawnWhiteSkillHit(Vector3 targetCenter, float targetRadius)
+    {
+        EnsureHostAndAssets();
+        EffectInstance inst = AcquireInstance();
+        if (inst == null) return;
+
+        inst.gameObject.SetActive(true);
+        activeInstances.Add(inst);
+        inst.PlayWhiteSkillHit(targetCenter, targetRadius);
     }
 
     public static void SpawnSpiritHealBurst(Vector3 bossCenter, float bossRadius, Color spiritAccent)

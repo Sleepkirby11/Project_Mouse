@@ -186,10 +186,18 @@ public class Paint : MonoBehaviour
             Vector3 targetCenter = targetBounds.center;
             float targetRadius = Mathf.Max(targetBounds.extents.x, targetBounds.extents.y);
 
-            damageable.TakeDamage(damage);
-            if (isSkill && playerStatus != null)
+            EnemyStatus enemyStatus = damageable as EnemyStatus ?? collision.gameObject.GetComponent<EnemyStatus>();
+            bool wasAlreadyDead = enemyStatus != null && enemyStatus.CurrentHP <= 0;
+            bool hasSkillHitParticle = isSkill && playerStatus != null;
+
+            if (hasSkillHitParticle && enemyStatus != null && !wasAlreadyDead)
             {
-                EnemyStatus enemyStatus = collision.gameObject.GetComponent<EnemyStatus>();
+                enemyStatus.SuppressNextHitParticle();
+            }
+
+            damageable.TakeDamage(damage);
+            if (isSkill && playerStatus != null && !wasAlreadyDead)
+            {
                 bool hitBlocked = enemyStatus != null && enemyStatus.WasBlockedThisFrame;
 
                 if (!hitBlocked)
@@ -203,9 +211,17 @@ public class Paint : MonoBehaviour
                         playerStatus.Heal(2);
                         SkillHitParticles.SpawnGreenHealHit(targetCenter, targetRadius, player != null ? player.transform : null);
                     }
-                    else if (playerStatus.currentStance == PlayerStatus.Stance.Blue && stunnable != null)
+                    else if (playerStatus.currentStance == PlayerStatus.Stance.Blue)
                     {
-                        stunnable.ApplyStun(3);
+                        SkillHitParticles.SpawnBlueShockHit(targetCenter, targetRadius);
+                        if (stunnable != null)
+                        {
+                            stunnable.ApplyStun(3);
+                        }
+                    }
+                    else if (playerStatus.currentStance == PlayerStatus.Stance.White)
+                    {
+                        SkillHitParticles.SpawnWhiteSkillHit(targetCenter, targetRadius);
                     }
                 }
             }

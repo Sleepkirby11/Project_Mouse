@@ -53,7 +53,6 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
     public float CutscenePanToPlayerDuration => cutscenePanToPlayerDuration;
     public bool SuppressAutoBossBarOnStart { get; set; }
 
-    private string particleName = "Particle_Hit";
     private string effectName = "Light_Death_Effect";
 
     private GameObject cachedPortalVisual;
@@ -64,6 +63,7 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
     private float[] savedAnimatorSpeeds;
     private ParryingShieldEnemy parryingShieldEnemy;
     private int lastBlockedFrame = -1;
+    private int suppressHitParticleFrame = -1;
     private bool hasRestoredHP = false;
     private bool hasAwoken = false;
     public EnemyElement CurrentElement => element;
@@ -250,8 +250,16 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
 
     #region Damage & Healing Logic
 
+    public void SuppressNextHitParticle()
+    {
+        suppressHitParticleFrame = Time.frameCount;
+    }
+
     public void TakeDamage(int damage) // IDamageable 인터페이스 구현
     {
+        bool suppressHitParticle = suppressHitParticleFrame == Time.frameCount;
+        suppressHitParticleFrame = -1;
+
         if (currentHP <= 0) // 이미 사망한 적은 추가 피해 없음
         {
             return;
@@ -278,32 +286,18 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
         {
             AudioManager.instance.PlaySFX(AudioManager.SFX.EnemyHurt);
         }
-        if (PoolingManager.Instance != null)
+        if (!suppressHitParticle)
         {
-            GameObject hitParticle = PoolingManager.Instance.Get(particleName, this.transform.position, this.transform.rotation);
-            var main = hitParticle.GetComponent<ParticleSystem>().main;
-            if (Player.instance != null)
+            PlayerStatus.Stance hitStance = PlayerStatus.Stance.White;
+            if (Player.instance != null && Player.instance.status != null)
             {
-                Color currentColor;
-                currentColor = Color.white;
-                switch (Player.instance.status.currentStance)
-                {
-                    case PlayerStatus.Stance.White:
-                        currentColor = Color.white;
-                        break;
-                    case PlayerStatus.Stance.Red:
-                        currentColor = Color.red;
-                        break;
-                    case PlayerStatus.Stance.Green:
-                        currentColor = Color.green;
-                        break;
-                    case PlayerStatus.Stance.Blue:
-                        currentColor = Color.blue;
-                        break;
-                }
-                currentColor.a = 0.25f;
-                main.startColor = currentColor;
+                hitStance = Player.instance.status.currentStance;
             }
+            else if (cachedPlayer != null)
+            {
+                hitStance = cachedPlayer.currentStance;
+            }
+            EnemyHitParticles.Play(transform, hitStance);
         }
 
         bool willSurvive = currentHP - damage > 0;
