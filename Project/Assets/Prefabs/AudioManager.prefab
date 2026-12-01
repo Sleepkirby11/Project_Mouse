@@ -162,3 +162,5 @@ MonoBehaviour:
   channels: 20
   uiClickClip: {fileID: 8300000, guid: 209e74fb677df524fbc43af18dae2e10, type: 3}
   uiClickVolumeScale: 1
+  tutorialClearClip: {fileID: 8300000, guid: 5f0d9f32e2c96c64d87c1e48cfe60cd0, type: 3}
+  tutorialClearVolumeScale: 1

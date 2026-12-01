@@ -926,7 +926,7 @@ public class TutorialManager : MonoBehaviour
 
         if (AudioManager.instance != null)
         {
-            AudioManager.instance.PlayUIClick();
+            AudioManager.instance.PlayTutorialClear();
         }
 
         if (uiStyler != null)

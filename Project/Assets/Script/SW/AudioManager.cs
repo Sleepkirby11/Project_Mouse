@@ -29,6 +29,8 @@ public class AudioManager : MonoBehaviour
     [Header("#UI")]
     public AudioClip uiClickClip;
     [Range(0f, 1f)] public float uiClickVolumeScale = 1f;
+    public AudioClip tutorialClearClip;
+    [Range(0f, 1f)] public float tutorialClearVolumeScale = 1f;
     AudioSource uiPlayer;
 
     private int lastPlayFrame;
@@ -252,7 +254,17 @@ public class AudioManager : MonoBehaviour
 
     public void PlayUIClick()
     {
-        if (uiClickClip == null)
+        PlayUISfx(uiClickClip, uiClickVolumeScale);
+    }
+
+    public void PlayTutorialClear()
+    {
+        PlayUISfx(tutorialClearClip, tutorialClearVolumeScale);
+    }
+
+    public void PlayUISfx(AudioClip clip, float volumeScale = 1f)
+    {
+        if (clip == null)
         {
             return;
         }
@@ -269,7 +281,7 @@ public class AudioManager : MonoBehaviour
         }
 
         uiPlayer.volume = globalVol;
-        uiPlayer.PlayOneShot(uiClickClip, Mathf.Clamp01(uiClickVolumeScale));
+        uiPlayer.PlayOneShot(clip, Mathf.Clamp01(volumeScale));
     }
 
     private bool CheckFrameLimit(int sfx)

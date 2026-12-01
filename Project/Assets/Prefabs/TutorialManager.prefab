@@ -109,3 +109,5 @@ MonoBehaviour:
     targetCount: 1
     delayBeforeNext: 1.15
     closeOnComplete: 1
+  stepCompleteClip: {fileID: 8300000, guid: 5f0d9f32e2c96c64d87c1e48cfe60cd0, type: 3}
+  stepCompleteVolumeScale: 1
