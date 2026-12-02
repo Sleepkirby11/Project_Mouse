@@ -40,6 +40,7 @@ public class Paint : MonoBehaviour
     public float lastLength;
 
     private Vector3[] trailPositions = new Vector3[2000];
+    private readonly HashSet<IDamageable> hitTargetsThisStroke = new HashSet<IDamageable>();
 
     //마우스 좌표 저장
     public Transform mouse;
@@ -97,6 +98,7 @@ public class Paint : MonoBehaviour
         else
         {
             col.enabled = false;
+            hitTargetsThisStroke.Clear();
         }
 
         //그리는 중 마우스 좌표 따라 이동
@@ -148,8 +150,18 @@ public class Paint : MonoBehaviour
     //Trail에 Collider를 입히는 과정
     public void SetColliderPointsFromTrail()
     {
-        if (positionCount < 2) return;
+        hitTargetsThisStroke.Clear();
+        trailUpdate();
+        if (positionCount < 2)
+        {
+            if (col != null)
+            {
+                col.enabled = false;
+            }
+            return;
+        }
 
+        trailLength = GetTrailLength();
         trail.GetPositions(trailPositions);
 
         points.Clear();
@@ -185,6 +197,16 @@ public class Paint : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        TryApplyTriggerDamage(collision);
+    }
+
+    private void OnTriggerStay2D(Collider2D collision)
+    {
+        TryApplyTriggerDamage(collision);
+    }
+
+    private void TryApplyTriggerDamage(Collider2D collision)
+    {
         // 발판(groundLine: isTrigger == false 또는 Ground 태그)은 공격 판정 및 히트 연출을 발생시키지 않음
         if ((col != null && !col.isTrigger) || gameObject.CompareTag("Ground"))
         {
@@ -196,6 +218,11 @@ public class Paint : MonoBehaviour
 
         if (damageable != null && !collision.gameObject.CompareTag("Player"))
         {
+            if (hitTargetsThisStroke.Contains(damageable))
+            {
+                return;
+            }
+
             Bounds targetBounds = collision.bounds;
             Vector3 targetCenter = targetBounds.center;
             float targetRadius = Mathf.Max(targetBounds.extents.x, targetBounds.extents.y);
@@ -211,6 +238,12 @@ public class Paint : MonoBehaviour
 
             damageable.TakeDamage(damage);
             bool hitBlocked = enemyStatus != null && enemyStatus.WasBlockedThisFrame;
+            bool allowRetryWhileSpiritInvincible = hitBlocked && collision.gameObject.TryGetComponent(out BossSpirit _);
+            if (!allowRetryWhileSpiritInvincible)
+            {
+                hitTargetsThisStroke.Add(damageable);
+            }
+
             if (enemyStatus != null && !wasAlreadyDead && !hitBlocked)
             {
                 TutorialManager.NotifyAttackHitTarget(isSkill);

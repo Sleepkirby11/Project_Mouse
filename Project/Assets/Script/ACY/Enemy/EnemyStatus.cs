@@ -59,6 +59,7 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
     private PlayerStatus cachedPlayer;
     private MonsterShockParticles shockParticles;
     private Coroutine stunCoroutine;
+    private Coroutine flashCoroutine;
     private Animator[] cachedAnimators;
     private float[] savedAnimatorSpeeds;
     private ParryingShieldEnemy parryingShieldEnemy;
@@ -309,7 +310,11 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
             }
             else
             {
-                StartCoroutine(FlashRoutine()); // Hurt 애니메이션이 없으면 메테리얼 깜빡임으로 대체
+                if (flashCoroutine != null)
+                {
+                    StopCoroutine(flashCoroutine);
+                }
+                flashCoroutine = StartCoroutine(FlashRoutine()); // Hurt 애니메이션이 없으면 메테리얼 깜빡임으로 대체
             }
         }
 
@@ -469,6 +474,39 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
     private void OnDisable()
     {
         ClearStunState(clearVfxImmediately: true);
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>(true);
+        if (sr != null)
+        {
+            sr.enabled = true;
+        }
+    }
+
+    public void ResetForPool()
+    {
+        ClearStunState(clearVfxImmediately: true);
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+
+        currentHP = maxHP;
+        IsDead = false;
+        isDeath = false;
+        slowMotionTimer = 0.1f;
+        lastBlockedFrame = -1;
+        suppressHitParticleFrame = -1;
+
+        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>(true);
+        if (sr != null)
+        {
+            sr.enabled = true;
+        }
     }
 
     #endregion
@@ -788,6 +826,9 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
             sr.enabled = true;
             yield return new WaitForSeconds(0.05f);
         }
+
+        sr.enabled = true;
+        flashCoroutine = null;
     }
 
     private IEnumerator FadeRoutine()
