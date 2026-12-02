@@ -191,8 +191,12 @@ MonoBehaviour:
   weaknessMultiplier: 1.5
   resistMultiplier: 0.5
   isBoss: 1
-  bossName: Red Boss
+  bossName: Dark Ruby
   bossNameColor: {r: 0, g: 0, b: 0, a: 0}
+  overrideCutsceneTiming: 0
+  cutscenePanToBossDuration: 0.6
+  cutsceneHoldOnBossDuration: 1.1
+  cutscenePanToPlayerDuration: 0.6
 --- !u!114 &7442515793938700868
 MonoBehaviour:
   m_ObjectHideFlags: 0
