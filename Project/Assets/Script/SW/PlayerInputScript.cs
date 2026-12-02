@@ -83,18 +83,21 @@ public class PlayerInputScript : MonoBehaviour
         //키 입력 시작
         if (context.started)
         {
-            player.anim.SetBool("IsWalk", true);
             player.inputVec.x = context.ReadValue<Vector2>().x * player.status.speed;
 
             if (player.status.CanMove)
             {
+                player.anim.SetBool("IsWalk", true);
                 player.rigid.linearVelocityX = player.inputVec.x;
             }
         }
         //키 입력 종료
         if (context.canceled)
         {
-            player.anim.SetBool("IsWalk", false);
+            if (player.status.CanMove)
+            {
+                player.anim.SetBool("IsWalk", false);
+            }
             player.inputVec.x = 0;
         }
     }
