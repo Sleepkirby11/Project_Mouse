@@ -1,9 +1,16 @@
 fileFormatVersion: 2
 guid: 32336ac65e116754d886484db8761531
+AssetOrigin:
+  serializedVersion: 1
+  productId: 220095
+  packageName: Platformer Tileset - Pixelart Snow Mountain
+  packageVersion: 2.0.0
+  assetPath: Assets/BigManJD/Platformer Tileset - Pixelart Snow Mountain/v2.0.0/Sprites/Tiles/SpikeTiles.png
+  uploadId: 601658
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
-  serializedVersion: 11
+  serializedVersion: 13
   mipmaps:
     mipMapMode: 0
     enableMipMap: 0
@@ -20,11 +27,12 @@ TextureImporter:
     externalNormalMap: 0
     heightScale: 0.25
     normalMapFilter: 0
+    flipGreenChannel: 0
   isReadable: 0
   streamingMipmaps: 0
   streamingMipmapsPriority: 0
   vTOnly: 0
-  ignoreMasterTextureLimit: 0
+  ignoreMipmapLimit: 0
   grayScaleToAlpha: 0
   generateCubemap: 6
   cubemapConvolution: 0
@@ -63,8 +71,10 @@ TextureImporter:
   textureFormatSet: 0
   ignorePngGamma: 0
   applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 1
   platformSettings:
-  - serializedVersion: 3
+  - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -74,9 +84,10 @@ TextureImporter:
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
+    ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 3
+  - serializedVersion: 4
     buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -86,9 +97,10 @@ TextureImporter:
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
+    ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 3
+  - serializedVersion: 4
     buildTarget: Server
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -98,9 +110,10 @@ TextureImporter:
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
+    ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 3
+  - serializedVersion: 4
     buildTarget: WebGL
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -110,6 +123,20 @@ TextureImporter:
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
@@ -124,11 +151,19 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 4, y: -2}
+        - {x: 4, y: 4}
+        - {x: -1, y: 4}
+        - {x: -1, y: 2}
+        - {x: -4, y: 2}
+        - {x: -4, y: -4}
+        - {x: 1, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: 48ea0a4540cfc2445a94fbc48a17fc28
       internalID: 815884153
@@ -145,11 +180,16 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 3, y: 4}
+        - {x: -3, y: 4}
+        - {x: -3, y: -2}
+        - {x: 3, y: -2}
+      tessellationDetail: 1
       bones: []
       spriteID: 7b209a31a239edd4b82ea693c5898b6a
       internalID: -839827854
@@ -166,11 +206,19 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 4, y: 1}
+        - {x: 2, y: 1}
+        - {x: 2, y: 4}
+        - {x: -4, y: 4}
+        - {x: -4, y: -1}
+        - {x: -2, y: -4}
+        - {x: 4, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: 21e58365e1f086d409ec495bb1dcc64e
       internalID: 1844350335
@@ -187,11 +235,18 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 3, y: -2}
+        - {x: 3, y: 2}
+        - {x: 2, y: 4}
+        - {x: -4, y: 4}
+        - {x: -4, y: -4}
+        - {x: 1, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: a21c2a5e6854b0a4b97db53f13ce56be
       internalID: -1672577230
@@ -208,11 +263,18 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 4, y: 4}
+        - {x: -1, y: 4}
+        - {x: -3, y: 2}
+        - {x: -3, y: -2}
+        - {x: -2, y: -4}
+        - {x: 4, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: be111c4a23b9c5342a3713e2dcfc1382
       internalID: 1544776338
@@ -229,11 +291,19 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 4, y: 1}
+        - {x: 2, y: 4}
+        - {x: -4, y: 4}
+        - {x: -4, y: -1}
+        - {x: -2, y: -1}
+        - {x: -2, y: -4}
+        - {x: 4, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: ab7271082fcba5e43a0364ec91c02dc0
       internalID: -1242661026
@@ -250,11 +320,16 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 3, y: -4}
+        - {x: 3, y: 3}
+        - {x: -3, y: 3}
+        - {x: -3, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: 0b62b97d84d8b8442a7cce61217af0cc
       internalID: -1813201504
@@ -271,11 +346,19 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: 0
+      physicsShape:
+      - - {x: 1, y: -2}
+        - {x: 4, y: -2}
+        - {x: 4, y: 4}
+        - {x: -1, y: 4}
+        - {x: -4, y: 2}
+        - {x: -4, y: -4}
+        - {x: 1, y: -4}
+      tessellationDetail: 1
       bones: []
       spriteID: fd470f356b524574da1b82c6b138d576
       internalID: 935538823
@@ -284,6 +367,7 @@ TextureImporter:
       edges: []
       weights: []
     outline: []
+    customData: 
     physicsShape: []
     bones: []
     spriteID: 5e97eb03825dee720800000000000000
@@ -293,25 +377,19 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
     nameFileIdTable:
-      SpikeTiles_1: -839827854
-      SpikeTiles_5: -1242661026
-      SpikeTiles_7: 935538823
-      SpikeTiles_4: 1544776338
-      SpikeTiles_2: 1844350335
       SpikeTiles_0: 815884153
+      SpikeTiles_1: -839827854
+      SpikeTiles_2: 1844350335
       SpikeTiles_3: -1672577230
+      SpikeTiles_4: 1544776338
+      SpikeTiles_5: -1242661026
       SpikeTiles_6: -1813201504
-  spritePackingTag: 
+      SpikeTiles_7: 935538823
+  mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  pSDShowRemoveMatteOption: 0
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 220095
-  packageName: Platformer Tileset - Pixelart Snow Mountain
-  packageVersion: 2.0.0
-  assetPath: Assets/BigManJD/Platformer Tileset - Pixelart Snow Mountain/v2.0.0/Sprites/Tiles/SpikeTiles.png
-  uploadId: 601658
