@@ -140,6 +140,10 @@ public class BossSpirit : MonoBehaviour, IHitReaction
                 originalSpriteColor = spiritSpriteRenderer.color;
             }
         }
+        if (spiritSpriteRenderer != null)
+        {
+            spiritSpriteRenderer.enabled = true;
+        }
 
         if (isInvincibleActive)
         {
@@ -161,7 +165,7 @@ public class BossSpirit : MonoBehaviour, IHitReaction
         SetNewRandomTarget();
         if (enemyStatus != null)
         {
-            enemyStatus.Heal(9999);
+            enemyStatus.ResetForPool();
         }
 
         bossTransform = boss;
