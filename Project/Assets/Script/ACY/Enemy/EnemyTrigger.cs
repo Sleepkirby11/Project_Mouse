@@ -101,33 +101,111 @@ public class EnemyTrigger : MonoBehaviour
         bool enteredFromLeft = boss != null
             ? boss.transform.position.x >= b.center.x
             : playerPos.x <= b.center.x;
-        float frontX = enteredFromLeft ? (b.min.x - 2.5f) : (b.max.x + 2.5f);
+        float dir = enteredFromLeft ? -1f : 1f;
+        float edgeX = enteredFromLeft ? b.min.x : b.max.x;
 
         Player playerComp = playerCollider.GetComponent<Player>();
         float halfHeight = playerComp != null ? playerComp.ColliderHalfHeight : 0.9f;
+        Vector2 boxSize = GetPlayerBoxSize(playerCollider, halfHeight);
+        int groundMask = LayerMask.GetMask("Ground");
 
-        Vector2 rayOrigin = new Vector2(frontX, playerPos.y + 2.5f);
-        RaycastHit2D hit = Physics2D.Raycast(rayOrigin, Vector2.down, 15f, LayerMask.GetMask("Ground"));
-        if (hit.collider != null)
+        // 점프 중 트리거에 진입해도 천장/벽 위가 아닌 실제 바닥 높이를 기준으로 탐색
+        float refY = (playerComp != null && playerComp.HasLastGroundedPosition)
+            ? playerComp.LastGroundedPosition.y
+            : playerPos.y;
+
+        float[] offsets = { 2.5f, 1.8f, 1.2f, 3.2f, 4.0f, 0.8f };
+        for (int i = 0; i < offsets.Length; i++)
         {
-            return new Vector3(frontX, hit.point.y + halfHeight + 0.05f, playerPos.z);
+            float candidateX = edgeX + dir * offsets[i];
+            if (TryFindSafeGroundSpawnAtX(candidateX, refY, playerPos.z, boxSize, halfHeight, groundMask, out Vector3 safePos))
+            {
+                return safePos;
+            }
         }
 
         if (playerComp != null && playerComp.HasLastGroundedPosition)
         {
             Vector3 groundedPos = playerComp.LastGroundedPosition;
+            if (IsSpawnBoxClear(groundedPos, boxSize, groundMask))
+            {
+                return groundedPos;
+            }
+
+            float fallbackX = edgeX + dir * 2.5f;
             if (enteredFromLeft && groundedPos.x >= b.min.x - 0.5f)
             {
-                groundedPos.x = frontX;
+                groundedPos.x = fallbackX;
             }
             else if (!enteredFromLeft && groundedPos.x <= b.max.x + 0.5f)
             {
-                groundedPos.x = frontX;
+                groundedPos.x = fallbackX;
             }
-            return groundedPos;
+            if (IsSpawnBoxClear(groundedPos, boxSize, groundMask))
+            {
+                return groundedPos;
+            }
         }
 
-        return new Vector3(frontX, playerPos.y, playerPos.z);
+        return new Vector3(edgeX + dir * 2.5f, refY, playerPos.z);
+    }
+
+    private static Vector2 GetPlayerBoxSize(Collider2D playerCollider, float halfHeight)
+    {
+        if (playerCollider is BoxCollider2D box)
+        {
+            Vector3 scale = playerCollider.transform.lossyScale;
+            return new Vector2(
+                Mathf.Max(0.2f, box.size.x * Mathf.Abs(scale.x) - 0.06f),
+                Mathf.Max(0.2f, box.size.y * Mathf.Abs(scale.y) - 0.06f));
+        }
+
+        return new Vector2(0.75f, Mathf.Max(0.4f, halfHeight * 2f - 0.06f));
+    }
+
+    private static bool TryFindSafeGroundSpawnAtX(
+        float x,
+        float refY,
+        float z,
+        Vector2 boxSize,
+        float halfHeight,
+        int groundMask,
+        out Vector3 safePos)
+    {
+        safePos = default;
+        Vector2 rayOrigin = new Vector2(x, refY + 2.0f);
+        RaycastHit2D[] hits = Physics2D.RaycastAll(rayOrigin, Vector2.down, 18f, groundMask);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            RaycastHit2D hit = hits[i];
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            // Raycast 시작점이 콜라이더 내부(벽/천장 안)인 경우 무시
+            if (hit.distance <= 0.01f) continue;
+
+            Vector3 candidate = new Vector3(x, hit.point.y + halfHeight + 0.05f, z);
+            if (IsSpawnBoxClear(candidate, boxSize, groundMask))
+            {
+                safePos = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsSpawnBoxClear(Vector3 center, Vector2 boxSize, int groundMask)
+    {
+        Collider2D[] overlaps = Physics2D.OverlapBoxAll(center, boxSize, 0f, groundMask);
+        for (int i = 0; i < overlaps.Length; i++)
+        {
+            Collider2D col = overlaps[i];
+            if (col != null && !col.isTrigger)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private IEnumerator ActivateRoutine()

@@ -228,7 +228,11 @@ public class ZoneManager : MonoBehaviour
                     saveData.combo);
             }
 
-            Vector3 targetPos = new Vector3(saveData.posX, saveData.posY, saveData.posZ);
+            Physics2D.SyncTransforms();
+            Vector3 targetPos = ResolveSafeContinuePosition(
+                playerObject,
+                new Vector3(saveData.posX, saveData.posY, saveData.posZ),
+                targetZone);
             yield return StartCoroutine(SafeTeleport(playerObject.transform, targetPos));
 
             if (generation != sceneGeneration)
@@ -346,6 +350,70 @@ public class ZoneManager : MonoBehaviour
         }
 
         yield return null;
+    }
+
+    private Vector3 ResolveSafeContinuePosition(GameObject playerObj, Vector3 desiredPos, Zone targetZone)
+    {
+        if (playerObj == null) return desiredPos;
+
+        int groundMask = LayerMask.GetMask("Ground");
+        if (groundMask == 0) return desiredPos;
+
+        Player playerComp = playerObj.GetComponent<Player>();
+        BoxCollider2D playerBox = playerObj.GetComponent<BoxCollider2D>();
+        float halfHeight = playerComp != null ? playerComp.ColliderHalfHeight : 0.9f;
+        Vector2 boxSize = playerBox != null
+            ? new Vector2(
+                Mathf.Max(0.2f, playerBox.size.x * Mathf.Abs(playerObj.transform.lossyScale.x) - 0.06f),
+                Mathf.Max(0.2f, playerBox.size.y * Mathf.Abs(playerObj.transform.lossyScale.y) - 0.06f))
+            : new Vector2(0.75f, Mathf.Max(0.4f, halfHeight * 2f - 0.06f));
+
+        if (IsPositionClearOfGround(desiredPos, boxSize, groundMask))
+        {
+            return desiredPos;
+        }
+
+        // 저장 좌표가 벽/바닥과 겹치면 주변 X 오프셋에서 바닥 위 안전 위치를 탐색
+        float[] xOffsets = { 0f, -1f, 1f, -2f, 2f, -3.5f, 3.5f, -5f, 5f };
+        for (int i = 0; i < xOffsets.Length; i++)
+        {
+            float x = desiredPos.x + xOffsets[i];
+            Vector2 rayOrigin = new Vector2(x, desiredPos.y + 4f);
+            RaycastHit2D[] hits = Physics2D.RaycastAll(rayOrigin, Vector2.down, 20f, groundMask);
+            for (int h = 0; h < hits.Length; h++)
+            {
+                RaycastHit2D hit = hits[h];
+                if (hit.collider == null || hit.collider.isTrigger || hit.distance <= 0.01f) continue;
+
+                Vector3 candidate = new Vector3(x, hit.point.y + halfHeight + 0.05f, desiredPos.z);
+                if (IsPositionClearOfGround(candidate, boxSize, groundMask))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        if (targetZone != null && targetZone.spawnPoint != null &&
+            IsPositionClearOfGround(targetZone.spawnPoint.position, boxSize, groundMask))
+        {
+            return targetZone.spawnPoint.position;
+        }
+
+        return desiredPos;
+    }
+
+    private static bool IsPositionClearOfGround(Vector3 center, Vector2 boxSize, int groundMask)
+    {
+        Collider2D[] overlaps = Physics2D.OverlapBoxAll(center, boxSize, 0f, groundMask);
+        for (int i = 0; i < overlaps.Length; i++)
+        {
+            Collider2D col = overlaps[i];
+            if (col != null && !col.isTrigger)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void OnPlayerEnterZone(Zone enteredZone)
