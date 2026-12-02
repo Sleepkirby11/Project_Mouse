@@ -42,6 +42,7 @@ public class UI : MonoBehaviour
     [Header("팔레트")]
     public GameObject pal;
     [SerializeField, Range(0.25f, 1f)] private float palWheelScale = 0.45f;
+    private PalRadialSelector palRadialSelector;
     private Image[] palSliceImages;
     private RectTransform[] palSliceRects;
     private Material[] palSliceMaterials;
@@ -353,11 +354,30 @@ public class UI : MonoBehaviour
                 playerStatus.currentStance = PlayerStatus.Stance.White;
             }
             SelectPalVisual(0, immediate: true);
+            EnsurePalRadialSelector()?.ResetSelection(0);
         }
         else
         {
+            if (pal.activeSelf)
+            {
+                EnsurePalRadialSelector()?.EvaluateSelection(forceApply: false);
+            }
             pal.SetActive(false);
         }
+    }
+
+    private PalRadialSelector EnsurePalRadialSelector()
+    {
+        if (pal == null) return null;
+        if (palRadialSelector == null)
+        {
+            palRadialSelector = pal.GetComponent<PalRadialSelector>();
+            if (palRadialSelector == null)
+            {
+                palRadialSelector = pal.AddComponent<PalRadialSelector>();
+            }
+        }
+        return palRadialSelector;
     }
 
     private void PositionPalAtMouse()
