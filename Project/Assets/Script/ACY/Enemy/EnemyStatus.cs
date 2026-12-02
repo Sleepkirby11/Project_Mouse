@@ -750,14 +750,7 @@ public class EnemyStatus : MonoBehaviour, IDamageable, IStunnable
         SafeDeactivate<BlueBossWarningLine>();
 
         // RGB Boss 패턴 제거
-        SafeDeactivate<RgbBullet>();
-        SafeDeactivate<LightningBolt>();
-        SafeDeactivate<FireGear>();
-        SafeDeactivate<Hurricane>();
-        SafeDeactivate<Burst>();
-        SafeDeactivate<Mushroom>();
-        SafeDeactivate<PoisonArea>();
-        SafeDeactivate<IceHammer>();
+        BossAttackDisappearHelper.ClearRgbBossFieldAttacks(includeFinalPhase: true);
     }
     private void CachePortal()
     {
