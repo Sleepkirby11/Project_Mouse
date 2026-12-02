@@ -222,16 +222,16 @@ public class Paint : MonoBehaviour
                 {
                     if (playerStatus.currentStance == PlayerStatus.Stance.Red)
                     {
-                        SkillHitParticles.SpawnRedPowerHit(targetCenter, targetRadius);
+                        SkillHitParticles.SpawnRedPowerHit(targetCenter, targetRadius, collision.transform);
                     }
                     else if (playerStatus.currentStance == PlayerStatus.Stance.Green)
                     {
                         playerStatus.Heal(2);
-                        SkillHitParticles.SpawnGreenHealHit(targetCenter, targetRadius, player != null ? player.transform : null);
+                        SkillHitParticles.SpawnGreenHealHit(targetCenter, targetRadius, player != null ? player.transform : null, collision.transform);
                     }
                     else if (playerStatus.currentStance == PlayerStatus.Stance.Blue)
                     {
-                        SkillHitParticles.SpawnBlueShockHit(targetCenter, targetRadius);
+                        SkillHitParticles.SpawnBlueShockHit(targetCenter, targetRadius, collision.transform);
                         if (stunnable != null)
                         {
                             stunnable.ApplyStun(3);
@@ -239,7 +239,7 @@ public class Paint : MonoBehaviour
                     }
                     else if (playerStatus.currentStance == PlayerStatus.Stance.White)
                     {
-                        SkillHitParticles.SpawnWhiteSkillHit(targetCenter, targetRadius);
+                        SkillHitParticles.SpawnWhiteSkillHit(targetCenter, targetRadius, collision.transform);
                     }
                 }
             }
