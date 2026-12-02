@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PoisonArea : MonoBehaviour
+public class PoisonArea : MonoBehaviour, IBossAttackDisappearable
 {
     [Header("Pool Key")]
     [SerializeField] private string areaKey = "PoisonArea";
@@ -15,9 +15,16 @@ public class PoisonArea : MonoBehaviour
     private List<PlayerStatus> playersInArea = new List<PlayerStatus>();
     private float tickTimer = 0f;
     private AudioSource audioSource;
+    private Collider2D areaCollider;
+    private SpriteRenderer[] srs;
+    private Coroutine autoReturnRoutine;
+    private Coroutine fadeRoutine;
+    private bool isDisposing;
 
     private void Awake()
     {
+        areaCollider = GetComponent<Collider2D>();
+        srs = GetComponentsInChildren<SpriteRenderer>(true);
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.loop = true;
@@ -25,9 +32,12 @@ public class PoisonArea : MonoBehaviour
 
     private void OnEnable()
     {
+        isDisposing = false;
         playersInArea.Clear();
         tickTimer = 0f;
-        StartCoroutine(AutoReturnRoutine());
+        if (areaCollider != null) areaCollider.enabled = true;
+        BossAttackDisappearHelper.ResetSpriteAlphas(srs);
+        autoReturnRoutine = StartCoroutine(AutoReturnRoutine());
 
         // 오브젝트 풀 생성 시(초기화) 사운드 재생 방지
         if (transform.parent != null && transform.parent.GetComponent<PoolingManager>() != null)
@@ -41,6 +51,35 @@ public class PoisonArea : MonoBehaviour
     private void OnDisable()
     {
         StopPoisonAreaSound();
+        if (autoReturnRoutine != null)
+        {
+            StopCoroutine(autoReturnRoutine);
+            autoReturnRoutine = null;
+        }
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+    }
+
+    public void ForceDisappear()
+    {
+        if (isDisposing || !gameObject.activeInHierarchy) return;
+        isDisposing = true;
+
+        playersInArea.Clear();
+        StopPoisonAreaSound();
+
+        if (autoReturnRoutine != null)
+        {
+            StopCoroutine(autoReturnRoutine);
+            autoReturnRoutine = null;
+        }
+        if (areaCollider != null) areaCollider.enabled = false;
+
+        fadeRoutine = StartCoroutine(BossAttackDisappearHelper.FadeOutAndReturnRoutine(
+            gameObject, srs, BossAttackDisappearHelper.DefaultFadeDuration, areaKey));
     }
 
     private void Update()

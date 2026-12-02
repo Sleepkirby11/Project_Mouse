@@ -318,11 +318,6 @@ public class Player : MonoBehaviour
             JumpAnimUpdate(false);
             anim.SetBool("IsFalling", true);
         }
-        else if (!isGround && !anim.GetBool("IsJump"))
-        {
-            // 피격 등으로 IsJump가 꺼진 채 상승 중일 때도 히트 모션 종료 직후 바로 PlayerDown으로 연결
-            anim.SetBool("IsFalling", true);
-        }
     }
 
     //매개변수 상태와 무적 판정에 따른 Animation 전환
@@ -330,6 +325,8 @@ public class Player : MonoBehaviour
     {
         if (!status.IsInvincible)
         {
+            if(isUpdate == true && rigid.linearVelocityY <= 0)
+                return;
             anim.SetBool("IsJump", isUpdate);
         }
     }

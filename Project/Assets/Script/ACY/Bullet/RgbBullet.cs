@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class RgbBullet : MonoBehaviour, IDamageable
+public class RgbBullet : MonoBehaviour, IDamageable, IBossAttackDisappearable
 {
     [Header("탄환 고유 속성 설정")]
     [SerializeField] private EnemyStatus.EnemyElement myElement;
@@ -187,6 +187,19 @@ public class RgbBullet : MonoBehaviour, IDamageable
     private void OnDisable()
     {
         StopBulletSound();
+    }
+
+    public void ForceDisappear()
+    {
+        if (destroyed || !gameObject.activeInHierarchy) return;
+
+        destroyed = true;
+        if (bulletCollider != null) bulletCollider.enabled = false;
+        StopBulletSound();
+        trailVfx?.SetActive(false, false);
+
+        StopAllCoroutines();
+        StartCoroutine(FadeAndReturnRoutine());
     }
 
     private void StartFadeOut(bool byCounter)

@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class BlackHole : MonoBehaviour
+public class BlackHole : MonoBehaviour, IBossAttackDisappearable
 {
     #region Inspector Fields
     [Header("스펙 설정")]
@@ -24,11 +24,15 @@ public class BlackHole : MonoBehaviour
     private Rigidbody2D playerRb;
     private string poolKey;
     private Coroutine explosionRoutine;
+    private Coroutine fadeRoutine;
     private AudioSource audioSource;
+    private SpriteRenderer[] srs;
+    private bool isDisposing;
     #endregion
 
     private void Awake()
     {
+        srs = GetComponentsInChildren<SpriteRenderer>(true);
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.loop = true;
@@ -37,13 +41,20 @@ public class BlackHole : MonoBehaviour
     private void OnDisable()
     {
         StopBlackHoleSound();
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
     }
 
     #region Initialization
     public void Initialize(string key, Transform targetPlayer)
     {
+        isDisposing = false;
         poolKey = key;
         player = targetPlayer;
+        BossAttackDisappearHelper.ResetSpriteAlphas(srs);
 
         if (player != null)
         {
@@ -83,7 +94,7 @@ public class BlackHole : MonoBehaviour
 
     private void PullPlayer()
     {
-        if (player == null || playerRb == null) return;
+        if (isDisposing || player == null || playerRb == null) return;
 
         float distance = Vector2.Distance(transform.position, player.position);
 
@@ -124,6 +135,22 @@ public class BlackHole : MonoBehaviour
 
             yield return new WaitForSeconds(explosionInterval);
         }
+    }
+
+    public void ForceDisappear()
+    {
+        if (isDisposing || !gameObject.activeInHierarchy) return;
+        isDisposing = true;
+
+        if (explosionRoutine != null)
+        {
+            StopCoroutine(explosionRoutine);
+            explosionRoutine = null;
+        }
+        StopBlackHoleSound();
+
+        fadeRoutine = StartCoroutine(BossAttackDisappearHelper.FadeOutAndReturnRoutine(
+            gameObject, srs, BossAttackDisappearHelper.DefaultFadeDuration, poolKey));
     }
 
     public void ReturnToPool()

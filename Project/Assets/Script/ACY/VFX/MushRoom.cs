@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Mushroom : MonoBehaviour, IDamageable
+public class Mushroom : MonoBehaviour, IDamageable, IBossAttackDisappearable
 {
     #region Inspector Fields
     [Header("Pool Keys")]
@@ -177,6 +177,25 @@ public class Mushroom : MonoBehaviour, IDamageable
         }
     }
     #endregion
+
+    public void ForceDisappear()
+    {
+        if (destroyed || !gameObject.activeInHierarchy) return;
+
+        destroyed = true;
+        StopMushroomSound();
+
+        if (lifeCoroutine != null)
+        {
+            StopCoroutine(lifeCoroutine);
+            lifeCoroutine = null;
+        }
+
+        if (mushroomCollider != null) mushroomCollider.enabled = false;
+        if (animator != null) animator.enabled = false;
+
+        StartCoroutine(FadeAndReturnRoutine());
+    }
 
     #region IDamageable Implementation
     public void TakeDamage(int damage)

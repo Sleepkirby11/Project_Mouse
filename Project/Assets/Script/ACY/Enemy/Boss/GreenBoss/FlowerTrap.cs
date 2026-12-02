@@ -361,14 +361,24 @@ public class FlowerTrap : MonoBehaviour, IDamageable
     {
         if (icon == null) return;
 
-        if (PoolingManager.Instance != null)
+        if (PoolingManager.HasInstance)
         {
-            icon.transform.SetParent(PoolingManager.Instance.transform);
-            PoolingManager.Instance.Return(lockIconPoolKey, icon);
+            if (icon.transform.parent == null || icon.transform.parent.gameObject.activeInHierarchy)
+            {
+                icon.transform.SetParent(PoolingManager.Instance.transform);
+                PoolingManager.Instance.Return(lockIconPoolKey, icon);
+            }
+            else
+            {
+                icon.SetActive(false);
+            }
         }
         else
         {
-            icon.transform.SetParent(null);
+            if (icon.transform.parent == null || icon.transform.parent.gameObject.activeInHierarchy)
+            {
+                icon.transform.SetParent(null);
+            }
             icon.SetActive(false);
         }
     }

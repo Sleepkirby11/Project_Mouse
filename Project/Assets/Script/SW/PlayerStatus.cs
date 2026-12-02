@@ -181,6 +181,7 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         SetInvincible(true);
 
         //플레이어 애니메이션 및 행동 초기화
+        playerAnim.SetBool("IsWalk", false);
         playerAnim.SetBool("IsJump", false);
         playerAnim.SetBool("IsFalling", false);
 
@@ -214,8 +215,13 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
                     StopCoroutine(hitWhileBoundCoroutine);
                 }
                 hitWhileBoundCoroutine = StartCoroutine(PlayHitWhileBoundRoutine());
+                playerAnim.SetTrigger("Hit");
+                playerAnim.Update(0f);
             }
-            playerAnim.SetTrigger("Hit");
+            else
+            {
+                playerAnim.SetTrigger("Hit");
+            }
             if (!suppressHitParticle)
             {
                 PlayerHitParticles.Play(transform, sprite);
@@ -298,7 +304,7 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         ApplyStun(duration, playShockVfx: true);
     }
 
-    public void ApplyStun(float duration, bool playShockVfx)
+    public void ApplyStun(float duration, bool playShockVfx, bool freezeOnHurtPose = true)
     {
         if (hp <= 0)
         {
@@ -316,7 +322,7 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
                 StopCoroutine(stunInvincibleCoroutine);
                 stunInvincibleCoroutine = null;
             }
-            stunCoroutine = StartCoroutine(StunRoutine(duration, playShockVfx));
+            stunCoroutine = StartCoroutine(StunRoutine(duration, playShockVfx, freezeOnHurtPose));
         }
     }
     private IEnumerator KnockbackRoutine(Vector2 force) // 넉백
@@ -337,7 +343,7 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         playerComp.OnKnockbackEnd();
     }
 
-    private IEnumerator StunRoutine(float duration, bool playShockVfx) // 스턴
+    private IEnumerator StunRoutine(float duration, bool playShockVfx, bool freezeOnHurtPose) // 스턴
     {
         isStunned = true;
         playerComp.CancleCursor();
@@ -347,8 +353,16 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
             stunInvincibleCoroutine = StartCoroutine(ClearInvincibleAfterHitDelay(0.583f));
         }
 
-        // 고블린 등 몬스터와 동일하게 피격(Hurt) 포즈 프레임에 고정
-        FreezeOnHurtFrame();
+        if (freezeOnHurtPose)
+        {
+            // 고블린 등 몬스터와 동일하게 피격(Hurt) 포즈 프레임에 고정
+            FreezeOnHurtFrame();
+        }
+        else
+        {
+            // 바람 밀치기 등 데미지 없는 경직은 현재 모션 프레임에서 정지
+            PausePlayerAnim();
+        }
 
         if (shockVfxCoroutine != null)
         {
@@ -650,10 +664,15 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         yield return null;
 
         float elapsed = 0f;
-        const float maxWait = 0.72f;
+        const float maxWait = 0.55f;
         while (elapsed < maxWait && isBound && hp > 0 && playerAnim != null)
         {
             if (!isInvincible)
+            {
+                break;
+            }
+            AnimatorStateInfo state = playerAnim.GetCurrentAnimatorStateInfo(0);
+            if (state.IsName("PlayerHit") && state.normalizedTime >= 0.82f)
             {
                 break;
             }
@@ -812,6 +831,18 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
         ClearAttachedLockIcons();
     }
 
+    private void DisableAttachedLockIcons()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child == null) continue;
+            if (!child.name.StartsWith("Lock", System.StringComparison.Ordinal)) continue;
+
+            child.gameObject.SetActive(false);
+        }
+    }
+
     private void ClearAttachedLockIcons()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
@@ -842,19 +873,14 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
     {
         UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
         ClearStunState(clearShockImmediately: true);
-        ClearAttachedLockIcons();
+        DisableAttachedLockIcons();
         ResumePlayerAnim();
     }
 
     // 다음 씬으로 넘어갈때 모든 상태이상 해제 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
-        // 씬 로드 시 플레이어가 이전 위치(사망 위치 등)에서 낙하하거나 충돌하는 것을 방지하기 위해 물리 정지
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector2.zero;
-        }
-
+        ClearAttachedLockIcons();
         // 사망 후 부활 시 체력 완전히 복구
         if (hp <= 0)
         {
@@ -914,6 +940,12 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
             UI.Instance.UpdateInkBar();
             UI.Instance.UpdateSpedialInkBar();
             UI.Instance.UpdateCoolTimeBar();
+        }
+        // 씬 로드 시 플레이어가 이전 위치(사망 위치 등)에서 낙하하거나 충돌하는 것을 방지하기 위해 물리 정지
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            playerComp.inputVec = Vector2.zero;
         }
 
         if (!SaveManager.IsBootstrappingSession && AudioManager.instance != null)

@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class FireGear : MonoBehaviour
+public class FireGear : MonoBehaviour, IBossAttackDisappearable
 {
     #region Inspector Fields
     [Header("Movement")]
@@ -19,6 +19,7 @@ public class FireGear : MonoBehaviour
     #region Private Fields
     private Coroutine grindRoutine;
     private Coroutine riseRoutine;
+    private Coroutine fadeRoutine;
 
     private Vector3 originPos;
 
@@ -26,12 +27,18 @@ public class FireGear : MonoBehaviour
     private PlayerStatus capturedPlayer;
     private Rigidbody2D capturedRb;
     private AudioSource audioSource;
+    private Animator anim;
+    private Collider2D gearCollider;
+    private SpriteRenderer[] srs;
+    private bool isDisposing;
     #endregion
 
     #region Unity Lifecycle
     private void Awake()
     {
-        Animator anim = GetComponentInChildren<Animator>();
+        anim = GetComponentInChildren<Animator>();
+        gearCollider = GetComponent<Collider2D>();
+        srs = GetComponentsInChildren<SpriteRenderer>(true);
         foreach (var clip in anim.runtimeAnimatorController.animationClips)
         {
             if (clip.name == "FireGear")
@@ -49,7 +56,11 @@ public class FireGear : MonoBehaviour
 
     private void OnEnable()
     {
+        isDisposing = false;
         originPos = transform.position;
+        if (gearCollider != null) gearCollider.enabled = true;
+        if (anim != null) anim.enabled = true;
+        BossAttackDisappearHelper.ResetSpriteAlphas(srs);
 
         if (riseRoutine != null)
             StopCoroutine(riseRoutine);
@@ -81,6 +92,38 @@ public class FireGear : MonoBehaviour
             StopCoroutine(grindRoutine);
             grindRoutine = null;
         }
+
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+    }
+
+    public void ForceDisappear()
+    {
+        if (isDisposing || !gameObject.activeInHierarchy) return;
+        isDisposing = true;
+
+        ReleasePlayer();
+        StopGearSound();
+
+        if (riseRoutine != null)
+        {
+            StopCoroutine(riseRoutine);
+            riseRoutine = null;
+        }
+        if (grindRoutine != null)
+        {
+            StopCoroutine(grindRoutine);
+            grindRoutine = null;
+        }
+
+        if (gearCollider != null) gearCollider.enabled = false;
+        if (anim != null) anim.enabled = false;
+
+        fadeRoutine = StartCoroutine(BossAttackDisappearHelper.FadeOutAndReturnRoutine(
+            BossAttackDisappearHelper.GetPoolRootObject(transform), srs, BossAttackDisappearHelper.DefaultFadeDuration, poolKey));
     }
     #endregion
 
@@ -126,7 +169,7 @@ public class FireGear : MonoBehaviour
     #region Animation Events
     public void OnAnimationEnd()
     {
-        PoolingManager.Instance.Return(poolKey, gameObject);
+        PoolingManager.Instance.Return(poolKey, BossAttackDisappearHelper.GetPoolRootObject(transform));
     }
     #endregion
 

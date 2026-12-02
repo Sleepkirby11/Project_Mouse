@@ -350,6 +350,29 @@ public class PoolingManager : MonoBehaviour
         }
     }
 
+    public List<T> GetActiveObjectsOfType<T>() where T : Component
+    {
+        List<T> result = new List<T>();
+        if (activeObjects == null) return result;
+
+        CleanupNullActiveObjects();
+
+        foreach (var kvp in activeObjects)
+        {
+            GameObject obj = kvp.Key;
+            if (obj != null && obj.activeSelf)
+            {
+                T comp = obj.GetComponentInChildren<T>();
+                if (comp != null)
+                {
+                    result.Add(comp);
+                }
+            }
+        }
+
+        return result;
+    }
+
     public void ReturnActiveObjectsOfType<T>() where T : Component
     {
         if (activeObjects == null) return;

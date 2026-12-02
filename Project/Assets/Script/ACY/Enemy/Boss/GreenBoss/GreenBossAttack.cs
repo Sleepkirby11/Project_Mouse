@@ -300,10 +300,10 @@ public class GreenBossAttack : MonoBehaviour, IHitReaction
         // 넉백이 어느 정도 적용된 직후 스턴
         yield return new WaitForSeconds(0.1f);
 
-        // 스턴 (바람 패턴은 스턴 파티클 미표시)
+        // 스턴 (바람 패턴은 데미지 없이 밀치기만 하므로 스턴 파티클·피격 포즈 미표시)
         if (status != null)
         {
-            status.ApplyStun(lockDuration, playShockVfx: false);
+            status.ApplyStun(lockDuration, playShockVfx: false, freezeOnHurtPose: false);
         }
 
         isPushing = false;
