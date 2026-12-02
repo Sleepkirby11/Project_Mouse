@@ -516,7 +516,11 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
             hittable.TakeHit(launchForce);
         }
 
-        if (playerObj.TryGetComponent(out IStunnable stunnable))
+        if (playerObj.TryGetComponent(out PlayerStatus playerStatus))
+        {
+            playerStatus.ApplyStun(counterStunTime, playShockVfx: false);
+        }
+        else if (playerObj.TryGetComponent(out IStunnable stunnable))
         {
             stunnable.ApplyStun(counterStunTime);
         }
