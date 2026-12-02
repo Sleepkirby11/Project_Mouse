@@ -34,6 +34,7 @@ public class KeyBindingPanel : MonoBehaviour
     private bool built;
     private bool isOpen;
     private int listeningSlot = -1;
+    private int listeningStartFrame = -1;
     private int warningSlot = -1;
     private float warningUntil;
 
@@ -156,7 +157,7 @@ public class KeyBindingPanel : MonoBehaviour
 
         SettingsUIStyler.EnsureDividerRule(frame, "ButtonsDivider", -168f);
 
-        hintText = SettingsUIStyler.EnsureTmpLabel(frame, "Hint", "Click a box, then press a new key", font, 18f, InkSoft,
+        hintText = SettingsUIStyler.EnsureTmpLabel(frame, "Hint", "Click a box, then press a key or wheel click", font, 18f, InkSoft,
             new Vector2(0.5f, 0.5f), new Vector2(0f, -194f), new Vector2(500f, 28f), TextAlignmentOptions.Center);
 
         // 하단 버튼 (Reset / Back)
@@ -248,6 +249,7 @@ public class KeyBindingPanel : MonoBehaviour
     {
         if (!isOpen) return;
         listeningSlot = slot;
+        listeningStartFrame = Time.frameCount;
         warningSlot = -1;
         RefreshLabels();
         SettingsUIStyler.ClearEventSelection();
@@ -280,9 +282,7 @@ public class KeyBindingPanel : MonoBehaviour
         if (listeningSlot < 0) return;
 
         Keyboard kb = Keyboard.current;
-        if (kb == null) return;
-
-        if (kb.escapeKey.wasPressedThisFrame)
+        if (kb != null && kb.escapeKey.wasPressedThisFrame)
         {
             if (s_escHandledFrame != Time.frameCount)
             {
@@ -292,30 +292,75 @@ public class KeyBindingPanel : MonoBehaviour
             return;
         }
 
+        if (Time.frameCount == listeningStartFrame) return;
+
+        if (TryGetCapturedMouseWheelPath(out string mousePath))
+        {
+            ApplyCapturedPath(mousePath);
+            return;
+        }
+
+        if (kb == null) return;
+
         var keys = kb.allKeys;
         for (int i = 0; i < keys.Count; i++)
         {
             KeyControl key = keys[i];
             if (key == null || !key.wasPressedThisFrame) continue;
 
-            string path = KeyBindingManager.BuildKeyPath(key);
-            int slot = listeningSlot;
-            if (KeyBindingManager.IsReserved(path))
-            {
-                listeningSlot = -1;
-                warningSlot = slot;
-                warningUntil = Time.unscaledTime + 1.2f;
-                RefreshLabels();
-            }
-            else
-            {
-                listeningSlot = -1;
-                KeyBindingManager.SetBinding((KeyBindSlot)slot, path);
-                RefreshLabels();
-            }
-            if (AudioManager.instance != null) AudioManager.instance.PlayUIClick();
+            ApplyCapturedPath(KeyBindingManager.BuildKeyPath(key));
             return;
         }
+    }
+
+    private static bool TryGetCapturedMouseWheelPath(out string path)
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse != null)
+        {
+            if (mouse.middleButton != null && mouse.middleButton.wasPressedThisFrame)
+            {
+                path = KeyBindingManager.MouseMiddlePath;
+                return true;
+            }
+
+            if (mouse.scroll != null)
+            {
+                float scrollY = mouse.scroll.ReadValue().y;
+                if (scrollY > 0.01f)
+                {
+                    path = "<Mouse>/scroll/up";
+                    return true;
+                }
+                if (scrollY < -0.01f)
+                {
+                    path = "<Mouse>/scroll/down";
+                    return true;
+                }
+            }
+        }
+
+        path = null;
+        return false;
+    }
+
+    private void ApplyCapturedPath(string path)
+    {
+        int slot = listeningSlot;
+        listeningSlot = -1;
+
+        if (KeyBindingManager.IsReserved(path))
+        {
+            warningSlot = slot;
+            warningUntil = Time.unscaledTime + 1.2f;
+        }
+        else
+        {
+            KeyBindingManager.SetBinding((KeyBindSlot)slot, path);
+        }
+
+        RefreshLabels();
+        if (AudioManager.instance != null) AudioManager.instance.PlayUIClick();
     }
 
     private void RefreshLabels()
@@ -355,8 +400,8 @@ public class KeyBindingPanel : MonoBehaviour
         if (hintText != null)
         {
             hintText.text = listeningSlot >= 0
-                ? "Press a new key  ( Esc : Cancel )"
-                : "Click a box, then press a new key";
+                ? "Press a key or wheel click  ( Esc : Cancel )"
+                : "Click a box, then press a key or wheel click";
         }
     }
 }
