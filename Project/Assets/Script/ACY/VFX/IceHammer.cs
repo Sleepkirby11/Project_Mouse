@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class IceHammer : MonoBehaviour, IDamageable
+public class IceHammer : MonoBehaviour, IDamageable, IBossAttackDisappearable
 {
     #region Inspector Fields
     [Header("Ice Spawn")]
@@ -93,6 +93,21 @@ public class IceHammer : MonoBehaviour, IDamageable
     #endregion
 
     #region Public Utility Methods
+    public void ForceDisappear()
+    {
+        if (destroyed || !gameObject.activeInHierarchy) return;
+
+        destroyed = true;
+        StopAllCoroutines();
+
+        DisableHitbox();
+        if (anim != null)
+        {
+            anim.enabled = false;
+        }
+        StartCoroutine(FadeAndReturnRoutine());
+    }
+
     public void DisableHitbox() // 히트박스 비활성화 (애니메이션 이벤트)
     {
         if (hammerHitbox != null)

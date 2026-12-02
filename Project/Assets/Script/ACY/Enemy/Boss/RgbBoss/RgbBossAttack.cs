@@ -692,6 +692,7 @@ public class RgbBossAttack : MonoBehaviour, IHitReaction
         isFinalPhaseActive = true;
         isInvincible = true;
         ClearActiveTelegraphs();
+        BossAttackDisappearHelper.ClearRgbBossFieldAttacks(includeFinalPhase: false);
 
         if (attackCoroutine != null)
         {

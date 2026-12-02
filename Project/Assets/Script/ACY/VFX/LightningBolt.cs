@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class LightningBolt : MonoBehaviour
+public class LightningBolt : MonoBehaviour, IBossAttackDisappearable
 {
     [SerializeField] private int damage = 10;
     [SerializeField] private float stunDuration = 1f;
@@ -10,19 +10,29 @@ public class LightningBolt : MonoBehaviour
     private string poolName;
     private EnemyStatus.EnemyElement currentElement;
     private Animator animator;
+    private Collider2D boltCollider;
+    private SpriteRenderer[] srs;
+    private Coroutine playRoutine;
+    private bool isDisposing;
     private BossProjectileTrail trailVfx;
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
+        boltCollider = GetComponent<Collider2D>();
+        srs = GetComponentsInChildren<SpriteRenderer>(true);
         trailVfx = BossProjectileTrail.Attach(gameObject, BossProjectileTrail.TrailStyle.ElementalBlue, 102);
     }
 
     public void Initialize(string pool, Vector2 dir, EnemyStatus.EnemyElement element)
     {
+        isDisposing = false;
         poolName = pool;
         currentElement = element;
         onHitPlayer = null;
+        if (boltCollider != null) boltCollider.enabled = true;
+        if (animator != null) animator.enabled = true;
+        BossAttackDisappearHelper.ResetSpriteAlphas(srs);
 
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -39,7 +49,26 @@ public class LightningBolt : MonoBehaviour
             AudioManager.instance.PlaySFX(AudioManager.SFX.RGB_Lightning);
         }
 
-        StartCoroutine(PlayAndReturn());
+        if (playRoutine != null) StopCoroutine(playRoutine);
+        playRoutine = StartCoroutine(PlayAndReturn());
+    }
+
+    public void ForceDisappear()
+    {
+        if (isDisposing || !gameObject.activeInHierarchy) return;
+        isDisposing = true;
+
+        if (playRoutine != null)
+        {
+            StopCoroutine(playRoutine);
+            playRoutine = null;
+        }
+        if (boltCollider != null) boltCollider.enabled = false;
+        if (animator != null) animator.enabled = false;
+        trailVfx?.SetActive(false, false);
+
+        StartCoroutine(BossAttackDisappearHelper.FadeOutAndReturnRoutine(
+            gameObject, srs, BossAttackDisappearHelper.DefaultFadeDuration, poolName));
     }
 
     private void OnTriggerEnter2D(Collider2D other)

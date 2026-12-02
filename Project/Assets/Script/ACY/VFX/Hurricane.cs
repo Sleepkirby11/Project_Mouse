@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Hurricane : MonoBehaviour
+public class Hurricane : MonoBehaviour, IBossAttackDisappearable
 {
     #region Inspector Fields
     [Header("소용돌이 기본 설정")]
@@ -28,6 +28,7 @@ public class Hurricane : MonoBehaviour
     private EnemyStatus.EnemyElement currentElement;
     private int finalDamage;
     private SpriteRenderer spriteRenderer;
+    private Collider2D hurricaneCollider;
     private Coroutine returnRoutine;
     private Vector3 moveDirection;
 
@@ -48,6 +49,7 @@ public class Hurricane : MonoBehaviour
     private void Awake()
     {
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        hurricaneCollider = GetComponent<Collider2D>();
         // 최초 설정된 기본 이동 속도를 기억
         originMoveSpeed = moveSpeed;
 
@@ -63,6 +65,7 @@ public class Hurricane : MonoBehaviour
     {
         isDisposing = false;
         onHitPlayer = null;
+        if (hurricaneCollider != null) hurricaneCollider.enabled = true;
         // 오브젝트 풀에서 꺼낼 때 이동 속도를 초기 속도로 리셋
         moveSpeed = originMoveSpeed;
 
@@ -210,6 +213,19 @@ public class Hurricane : MonoBehaviour
         }
     }
 
+    public void ForceDisappear()
+    {
+        if (isDisposing || !gameObject.activeInHierarchy) return;
+
+        if (returnRoutine != null)
+        {
+            StopCoroutine(returnRoutine);
+            returnRoutine = null;
+        }
+        StopHurricaneSound();
+        StartCoroutine(FadeOutAndReturnRoutine());
+    }
+
     // 서서히 투명해지며 풀에 반환되는 코루틴
     private IEnumerator FadeOutAndReturnRoutine()
     {
@@ -217,6 +233,7 @@ public class Hurricane : MonoBehaviour
         if (isDisposing) yield break;
         isDisposing = true;
 
+        if (hurricaneCollider != null) hurricaneCollider.enabled = false;
         moveSpeed = 0f;
         trailVfx?.SetActive(false, false);
 
