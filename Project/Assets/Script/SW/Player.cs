@@ -519,6 +519,7 @@ public class Player : MonoBehaviour
             {
                 if (gameStarting.licensePanel != null) gameStarting.licensePanel.SetActive(false);
                 if (gameStarting.GuidePanel != null) gameStarting.GuidePanel.SetActive(false);
+                gameStarting.CloseQuitWarning();
             }
         }
     }

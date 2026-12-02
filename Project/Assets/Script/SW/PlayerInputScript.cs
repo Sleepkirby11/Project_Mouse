@@ -533,6 +533,11 @@ public class PlayerInputScript : MonoBehaviour
                 GameStarting gameStarting = player.canvas.GetComponent<GameStarting>();
                 if (gameStarting != null)
                 {
+                    if (gameStarting.IsQuitWarningOpen)
+                    {
+                        gameStarting.CloseQuitWarning();
+                        return;
+                    }
                     if (gameStarting.GuidePanel != null && gameStarting.GuidePanel.activeSelf)
                     {
                         gameStarting.CloseGuide();

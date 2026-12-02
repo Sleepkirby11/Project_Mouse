@@ -62,7 +62,9 @@ public class UI : MonoBehaviour
     public GameObject settingPanel;
 
     [Header("라이센스 패널")]
-    public GameObject licensePanel; 
+    public GameObject licensePanel;
+
+    private GameObject quitWarningPanel;
 
     void Awake()
     {
@@ -181,8 +183,51 @@ public class UI : MonoBehaviour
     // 종료 버튼 누를 때 호출
     public void ExitGame()
     {
+        Canvas rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas == null) rootCanvas = FindFirstObjectByType<Canvas>();
+        Transform canvasTf = rootCanvas != null ? rootCanvas.transform : null;
+
+        if (canvasTf != null && quitWarningPanel == null)
+        {
+            Transform frameTf = settingPanel != null ? settingPanel.transform.Find("Scroll View") : null;
+            quitWarningPanel = SettingsUIStyler.EnsureConfirmDialogPanel(
+                canvasTf,
+                "QuitWarningPanel",
+                "경고",
+                "정말 게임을 종료하시겠습니까?",
+                ConfirmExitGame,
+                CloseQuitWarning,
+                frameTf);
+        }
+
+        if (quitWarningPanel != null)
+        {
+            quitWarningPanel.transform.SetAsLastSibling();
+            quitWarningPanel.SetActive(true);
+        }
+        else
+        {
+            ConfirmExitGame();
+        }
+    }
+
+    public void ConfirmExitGame()
+    {
+        CloseQuitWarning();
         Debug.Log("게임 종료!"); // 에디터에서는 안 꺼지므로 로그로 확인
         Application.Quit();     // 실제 빌드된 게임에서는 프로그램 종료
+    }
+
+    public void CloseQuitWarning()
+    {
+        if (quitWarningPanel != null)
+        {
+            quitWarningPanel.SetActive(false);
+        }
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        }
     }
 
     //플레이어 체력 상태 업데이트
