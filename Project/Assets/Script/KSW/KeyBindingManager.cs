@@ -22,7 +22,7 @@ public enum KeyBindSlot
 
 /// <summary>
 /// 키 재설정 저장/적용 관리자.
-/// - PlayerPrefs 에 "&lt;Keyboard&gt;/w" 형태의 경로로 저장
+/// - PlayerPrefs 에 "&lt;Keyboard&gt;/w" 또는 마우스 휠 클릭("&lt;Mouse&gt;/middleButton") 형태로 저장
 /// - 씬 로드 / 변경 시 모든 PlayerInput 의 InputActionAsset 에 Binding Override 로 적용
 /// </summary>
 public static class KeyBindingManager
@@ -30,6 +30,8 @@ public static class KeyBindingManager
     public const int SlotCount = 8;
     private const string PrefPrefix = "KeyBind_";
     private const string KeyboardPrefix = "<Keyboard>/";
+    private const string MousePrefix = "<Mouse>/";
+    public const string MouseMiddlePath = "<Mouse>/middleButton";
 
     private static readonly string[] ActionNames = { "Skill", "GuideLine", "Move", "Move", "Jump", "Stance", "Sprint", "Down" };
     private static readonly string[] CompositeParts = { null, null, "left", "right", null, null, null, null };
@@ -93,7 +95,7 @@ public static class KeyBindingManager
             {
                 saved = "<Keyboard>/leftCtrl";
             }
-            s_paths[i] = IsValidKeyboardPath(saved) ? saved : DefaultPaths[i];
+            s_paths[i] = IsValidBindingPath(saved) ? saved : DefaultPaths[i];
         }
     }
 
@@ -102,6 +104,16 @@ public static class KeyBindingManager
         return !string.IsNullOrEmpty(path)
             && path.StartsWith(KeyboardPrefix, StringComparison.OrdinalIgnoreCase)
             && path.Length > KeyboardPrefix.Length;
+    }
+
+    private static bool IsSupportedMousePath(string path)
+    {
+        return string.Equals(path, MouseMiddlePath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsValidBindingPath(string path)
+    {
+        return IsValidKeyboardPath(path) || IsSupportedMousePath(path);
     }
 
     public static string GetPath(KeyBindSlot slot)
@@ -118,11 +130,18 @@ public static class KeyBindingManager
     public static string GetDisplayNameForPath(string path)
     {
         if (string.IsNullOrEmpty(path)) return "-";
+        if (string.Equals(path, MouseMiddlePath, StringComparison.OrdinalIgnoreCase)) return "Wheel Click";
+
         string readable = InputControlPath.ToHumanReadableString(
             path, InputControlPath.HumanReadableStringOptions.OmitDevice);
         if (string.IsNullOrEmpty(readable))
         {
-            readable = path.Substring(KeyboardPrefix.Length);
+            if (path.StartsWith(KeyboardPrefix, StringComparison.OrdinalIgnoreCase))
+                readable = path.Substring(KeyboardPrefix.Length);
+            else if (path.StartsWith(MousePrefix, StringComparison.OrdinalIgnoreCase))
+                readable = path.Substring(MousePrefix.Length);
+            else
+                readable = path;
         }
         if (readable.Length == 1) readable = readable.ToUpperInvariant();
         return readable;
@@ -135,7 +154,8 @@ public static class KeyBindingManager
 
     public static bool IsReserved(string path)
     {
-        if (!IsValidKeyboardPath(path)) return true;
+        if (!IsValidBindingPath(path)) return true;
+        if (IsSupportedMousePath(path)) return false;
         return ReservedKeyNames.Contains(path.Substring(KeyboardPrefix.Length));
     }
 
@@ -183,13 +203,22 @@ public static class KeyBindingManager
     }
 
     /// <summary>
-    /// 현재 키보드에서 해당 슬롯 키가 눌려 있는지 (폴백용)
+    /// 현재 키보드 또는 마우스 휠에서 해당 슬롯 입력이 눌려 있는지 (폴백용)
     /// </summary>
     public static bool IsPressed(KeyBindSlot slot)
     {
+        string path = GetPath(slot);
+        if (IsSupportedMousePath(path))
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return false;
+            InputControl control = mouse.TryGetChildControl(path.Substring(MousePrefix.Length));
+            return control != null && control.IsPressed();
+        }
+
+        if (!IsValidKeyboardPath(path)) return false;
         Keyboard kb = Keyboard.current;
         if (kb == null) return false;
-        string path = GetPath(slot);
         KeyControl key = kb.TryGetChildControl<KeyControl>(path.Substring(KeyboardPrefix.Length));
         return key != null && key.isPressed;
     }
