@@ -849,12 +849,7 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
     // 다음 씬으로 넘어갈때 모든 상태이상 해제 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
-        // 씬 로드 시 플레이어가 이전 위치(사망 위치 등)에서 낙하하거나 충돌하는 것을 방지하기 위해 물리 정지
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector2.zero;
-        }
-
+        
         // 사망 후 부활 시 체력 완전히 복구
         if (hp <= 0)
         {
@@ -914,6 +909,12 @@ public class PlayerStatus : MonoBehaviour, IDamageable, IHittable, IStunnable, I
             UI.Instance.UpdateInkBar();
             UI.Instance.UpdateSpedialInkBar();
             UI.Instance.UpdateCoolTimeBar();
+        }
+        // 씬 로드 시 플레이어가 이전 위치(사망 위치 등)에서 낙하하거나 충돌하는 것을 방지하기 위해 물리 정지
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            playerComp.inputVec = Vector2.zero;
         }
 
         if (!SaveManager.IsBootstrappingSession && AudioManager.instance != null)
