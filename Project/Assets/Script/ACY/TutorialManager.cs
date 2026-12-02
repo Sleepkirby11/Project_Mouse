@@ -399,6 +399,11 @@ public class TutorialManager : MonoBehaviour
         float waited = 0f;
         while (waited < 3f)
         {
+            if (SaveManager.IsBootstrappingSession)
+            {
+                yield break;
+            }
+
             bool zoneReady = ZoneManager.Instance == null || !ZoneManager.Instance.IsInitializingFirstZone;
             if (zoneReady && Player.instance != null && UI.Instance != null)
             {
@@ -408,12 +413,21 @@ public class TutorialManager : MonoBehaviour
             yield return null;
         }
 
+        if (SaveManager.IsBootstrappingSession)
+        {
+            yield break;
+        }
+
         // 세이브 복원 직후 장벽 상태 재동기화
         SyncBarriersWithCompletedSteps(playEffect: false);
 
-        if (SceneManager.GetActiveScene().name == "Tutorial" && !isStepActive && !IsStepCompleted("움직임"))
+        if (SceneManager.GetActiveScene().name == "Tutorial" && !isStepActive)
         {
-            TriggerTutorialStep("움직임");
+            int startIdx = steps.FindIndex(s => s != null && s.stepName == "움직임");
+            if (startIdx >= 0)
+            {
+                StartStep(startIdx);
+            }
         }
     }
 
@@ -499,6 +513,11 @@ public class TutorialManager : MonoBehaviour
 
         SyncBarriersWithCompletedSteps(playEffect: false);
         HideTutorialCard();
+
+        if (SceneManager.GetActiveScene().name == "Tutorial" && !SaveManager.IsBootstrappingSession)
+        {
+            StartCoroutine(EnsureTutorialSceneStartedRoutine());
+        }
     }
 
     public void TriggerTutorialStep(string stepName)
