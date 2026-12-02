@@ -22,6 +22,8 @@ public class SaveData
     public float currentCoolTime;
     public int currentStance;
     public int combo;
+    public bool hasJumpCount;
+    public int jumpCount = 2;
 
     public List<string> completedTutorialSteps = new List<string>();
     public List<ZoneSaveData> zones = new List<ZoneSaveData>();
@@ -397,6 +399,8 @@ public class SaveManager : MonoBehaviour
             currentCoolTime = status.currentCoolTime,
             currentStance = (int)status.currentStance,
             combo = status.combo,
+            hasJumpCount = true,
+            jumpCount = _instance.bossFightActive ? 2 : Mathf.Clamp(Player.instance.jumpCount, 0, 2),
             isInBossFight = _instance.bossFightActive,
             bossTriggerZoneId = _instance.bossTriggerZoneId,
             bossTriggerEntityId = _instance.bossTriggerEntityId,
