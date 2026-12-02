@@ -31,6 +31,10 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
     [SerializeField] private float detectRange = 6f;
     [SerializeField] private LayerMask playerLayer;
 
+    [Header("벽 감지")]
+    [SerializeField] private float wallCheckDistance = 0.2f; // 앞쪽 벽 감지 거리
+    [SerializeField] private LayerMask wallLayer;            // 벽으로 인식할 레이어 (미설정 시 Ground, Wall)
+
     [Header("패링")]
     [SerializeField] private float parryDuration = 1.2f;  // 패링 판정 유지 시간
     [SerializeField] private float parryInterval = 1f;    // 패링 시도 주기
@@ -56,6 +60,7 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
     private enum State { Patrol, Tracking, Parrying, Countering, Recovering } 
 
     private Rigidbody2D rb;
+    private Collider2D col;
     private Animator anim;
     private Transform target;
     private State state = State.Patrol; // 초기 상태는 배회
@@ -63,6 +68,7 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
 
     private Vector2 patrolOrigin; // 배회 시작 위치
     private float patrolDir = 1f; // 배회 방향 (1: 오른쪽, -1: 왼쪽)
+    private float lastWallTurnTime = -1f;
 
     public bool IsStunImmune => state == State.Parrying || state == State.Countering;
 
@@ -96,9 +102,15 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         }
+        col = GetComponent<Collider2D>();
         anim = GetComponentInChildren<Animator>();
         enemyStatus = GetComponent<EnemyStatus>();
         enemyColliders = GetComponentsInChildren<Collider2D>(true);
+
+        if (wallLayer.value == 0)
+        {
+            wallLayer = LayerMask.GetMask("Ground", "Wall");
+        }
 
         // 패링 타이머 캐싱
         parryWait = new WaitForSeconds(parryDuration);
@@ -153,14 +165,13 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
 
         FlipToTarget();
 
-        UpdateAnimator();
-
         if (state == State.Parrying || state == State.Recovering)
         {
             if (rb != null)
             {
                 rb.linearVelocity = new Vector2(0, rb.linearVelocity.y); // 물리 충돌로 밀리지 않도록 고정
             }
+            UpdateAnimator();
             return;
         }
 
@@ -179,6 +190,8 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
         {
             Patrol();
         }
+
+        UpdateAnimator();
     }
 
     #endregion
@@ -225,6 +238,11 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
             return;
         }
         float dirX = destination.x > transform.position.x ? 1f : -1f; // 이동 방향 계산
+        if (IsWallAhead(dirX))
+        {
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y); // 앞쪽에 벽이 있으면 비비지 않고 정지
+            return;
+        }
         rb.linearVelocity = new Vector2(dirX * moveSpeed, rb.linearVelocity.y);
     }
 
@@ -232,6 +250,15 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
     {
         if (rb == null)
         {
+            return;
+        }
+        // 배회 중 앞쪽 벽 감지 시 방향 전환
+        if (Time.time - lastWallTurnTime >= 0.2f && IsWallAhead(patrolDir))
+        {
+            lastWallTurnTime = Time.time;
+            patrolDir = -patrolDir;
+            Flip();
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
             return;
         }
         // 배회 반경 도달 시 방향 전환
@@ -684,6 +711,24 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
         transform.localScale = scale;
     }
 
+    private bool IsWallAhead(float dirX)
+    {
+        if (wallLayer.value == 0)
+        {
+            return false;
+        }
+
+        if (col != null)
+        {
+            Vector2 origin = (Vector2)col.bounds.center + Vector2.right * (dirX * col.bounds.extents.x);
+            Vector2 boxSize = new Vector2(0.1f, col.bounds.size.y * 0.6f);
+            RaycastHit2D hit = Physics2D.BoxCast(origin, boxSize, 0f, Vector2.right * dirX, wallCheckDistance, wallLayer);
+            return hit.collider != null;
+        }
+
+        return Physics2D.Raycast(transform.position, Vector2.right * dirX, 0.5f + wallCheckDistance, wallLayer).collider != null;
+    }
+
     private void OnDrawGizmosSelected()
     {
         // 감지 범위
@@ -694,6 +739,18 @@ public class ParryingShieldEnemy : MonoBehaviour, IHitReaction
         Gizmos.color = Color.cyan;
         Vector3 origin = Application.isPlaying ? (Vector3)patrolOrigin : transform.position;
         Gizmos.DrawLine(origin + Vector3.left * patrolDistance, origin + Vector3.right * patrolDistance);
+
+        // 앞쪽 벽 감지 범위
+        float dirX = isFacingRight ? 1f : -1f;
+        Collider2D gizmoCol = col != null ? col : GetComponent<Collider2D>();
+        if (gizmoCol != null)
+        {
+            Vector3 wallOrigin = gizmoCol.bounds.center + Vector3.right * (dirX * gizmoCol.bounds.extents.x);
+            Vector3 center = wallOrigin + Vector3.right * (dirX * wallCheckDistance * 0.5f);
+            Vector3 size = new Vector3(0.1f + wallCheckDistance, gizmoCol.bounds.size.y * 0.6f, 0.01f);
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireCube(center, size);
+        }
     }
 
     #endregion
