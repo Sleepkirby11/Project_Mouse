@@ -11,14 +11,31 @@ public class IcePlatform : MonoBehaviour
     private Vector3 originalPos;
     private Rigidbody2D rb;
     private bool isTriggered = false;
+    private bool isFalling = false;
+
+    private Collider2D[] platformColliders;
+    private Collider2D mainCollider;
+    private Collider2D[] playerColliders;
+    private Collider2D playerMainCollider;
+    private bool isPlayerCollisionIgnored = false;
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         originalPos = transform.localPosition;
+        platformColliders = GetComponents<Collider2D>();
+        mainCollider = GetComponent<Collider2D>();
 
-        // 처음에는 떨어지지 않도록 Kinematic으로 설정
+        // 처음에는 떨어지지 않도록 Kinematic으로 설정하고 수평 이동/회전 고정
         rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.constraints |= RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!isFalling) return;
+
+        UpdatePlayerOneWayCollision();
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -63,10 +80,71 @@ public class IcePlatform : MonoBehaviour
             col.excludeLayers |= enemyMask;
         }
 
-        // 떨어지는 단계 (Dynamic으로 변경하여 중력 적용)
+        // 떨어지는 단계 (Dynamic으로 변경하여 수직 중력 적용, 플레이어 충돌로 밀리거나 튕기지 않도록 질량/제약 고정)
+        rb.constraints |= RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+        rb.mass = 10000f;
+        isFalling = true;
+        UpdatePlayerOneWayCollision();
         rb.bodyType = RigidbodyType2D.Dynamic;
 
         // 일정 시간 뒤 삭제
         Destroy(gameObject, destroyDelay);
+    }
+
+    private void UpdatePlayerOneWayCollision()
+    {
+        if (mainCollider == null) return;
+
+        if (playerMainCollider == null)
+        {
+            GameObject playerObj = GameObject.FindWithTag("Player");
+            if (playerObj == null) return;
+
+            playerColliders = playerObj.GetComponentsInChildren<Collider2D>(true);
+            for (int i = 0; i < playerColliders.Length; i++)
+            {
+                if (playerColliders[i] != null && !playerColliders[i].isTrigger)
+                {
+                    playerMainCollider = playerColliders[i];
+                    break;
+                }
+            }
+            if (playerMainCollider == null) return;
+        }
+
+        // 낙하 중 플레이어가 발판 윗면보다 아래(밑면/옆면)에 있으면 밀리지 않도록 충돌 무시
+        bool shouldIgnore = playerMainCollider.bounds.min.y < mainCollider.bounds.max.y - 0.25f;
+        if (shouldIgnore != isPlayerCollisionIgnored)
+        {
+            SetPlayerCollisionIgnored(shouldIgnore);
+        }
+    }
+
+    private void SetPlayerCollisionIgnored(bool ignore)
+    {
+        if (platformColliders == null || playerColliders == null) return;
+
+        isPlayerCollisionIgnored = ignore;
+        for (int i = 0; i < platformColliders.Length; i++)
+        {
+            Collider2D pCol = platformColliders[i];
+            if (pCol == null) continue;
+
+            for (int j = 0; j < playerColliders.Length; j++)
+            {
+                Collider2D cCol = playerColliders[j];
+                if (cCol == null || cCol.isTrigger) continue;
+
+                Physics2D.IgnoreCollision(pCol, cCol, ignore);
+            }
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (isPlayerCollisionIgnored)
+        {
+            SetPlayerCollisionIgnored(false);
+        }
     }
 }
