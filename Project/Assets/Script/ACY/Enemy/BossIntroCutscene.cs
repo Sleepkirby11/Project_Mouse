@@ -160,6 +160,8 @@ public class BossIntroCutscene : MonoBehaviour
             player.inputVec = Vector2.zero;
             player.isCanMove = false;
             player.isDashReady = false;
+            player.ActiveAttack(player.cursor);
+            player.ActiveAttack(player.groundCursor);
             player.DashLine();
 
             if (player.cursor != null) player.cursor.isMove = false;

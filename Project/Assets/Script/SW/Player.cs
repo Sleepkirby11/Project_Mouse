@@ -153,7 +153,7 @@ public class Player : MonoBehaviour
     //초기화
     private void Start()
     {
-        jumpCount = 2;
+        jumpCount = 0;
         speed = status.speed;
         mouse = attackCursor.gameObject.transform;
 
@@ -400,6 +400,12 @@ public class Player : MonoBehaviour
     //공격 발동
     public void ActiveAttack(Paint cursor)
     {
+        if(cursor == this.cursor && !cursor.isMove || 
+        cursor == groundCursor && !cursor.isMove)
+        {
+            return;
+        }
+
         bool isGroundCursor = (cursor == groundCursor) || cursor.gameObject.CompareTag("Ground");
 
         //발동, Collider 입히기
