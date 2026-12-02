@@ -17,8 +17,9 @@ public class IcePlatform : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         originalPos = transform.localPosition;
 
-        // 처음에는 떨어지지 않도록 Kinematic으로 설정
+        // 처음에는 떨어지지 않도록 Kinematic으로 설정하고 수평 이동/회전 고정
         rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.constraints |= RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -63,7 +64,9 @@ public class IcePlatform : MonoBehaviour
             col.excludeLayers |= enemyMask;
         }
 
-        // 떨어지는 단계 (Dynamic으로 변경하여 중력 적용)
+        // 떨어지는 단계 (Dynamic으로 변경하여 수직 중력 적용, 플레이어 충돌로 밀리거나 튕기지 않도록 질량/제약 고정)
+        rb.constraints |= RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+        rb.mass = 10000f;
         rb.bodyType = RigidbodyType2D.Dynamic;
 
         // 일정 시간 뒤 삭제
