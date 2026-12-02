@@ -523,6 +523,11 @@ public class PlayerInputScript : MonoBehaviour
                 return;
             }
 
+            if (TutorialManager.HandleEscape())
+            {
+                return;
+            }
+
             if (player.canvas != null)
             {
                 GameStarting gameStarting = player.canvas.GetComponent<GameStarting>();

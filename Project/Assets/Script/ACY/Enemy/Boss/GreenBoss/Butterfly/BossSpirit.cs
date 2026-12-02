@@ -28,6 +28,9 @@ public class BossSpirit : MonoBehaviour, IHitReaction
 
     [Header("소환 연출 설정")] //소환 후 무적 시간
     [SerializeField] private float spawnInvincibleTime = 1.5f;
+    [SerializeField, Range(0f, 1f)] private float invincibleMinAlpha = 0.25f;
+    [SerializeField, Range(0f, 1f)] private float invincibleMaxAlpha = 0.8f;
+    [SerializeField] private float invincibleBlinkSpeed = 16f;
     [SerializeField] private float roamDuration = 8f;   // 배회 시간
     [SerializeField] private float returnSpeed = 6f;    // 귀환 속도
     [SerializeField] private float returnArrivalDistance = 0.3f;
@@ -38,8 +41,12 @@ public class BossSpirit : MonoBehaviour, IHitReaction
     private string myPoolKey;
     private GreenBossAttack bossAttack;
     private EnemyStatus enemyStatus;
+    private SpriteRenderer spiritSpriteRenderer;
+    private Color originalSpriteColor = Color.white;
     private bool isDead = false;
+    private bool isInvincibleActive = false;
     private float invincibleTimer = 0f; //무적 타이머
+    private float invincibleBlinkTimer = 0f;
     private float roamTimer;
     private SpiritState state = SpiritState.Roaming;
     private Transform bossTransform;
@@ -54,6 +61,11 @@ public class BossSpirit : MonoBehaviour, IHitReaction
     private void Awake()
     {
         enemyStatus = GetComponent<EnemyStatus>();
+        spiritSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        if (spiritSpriteRenderer != null)
+        {
+            originalSpriteColor = spiritSpriteRenderer.color;
+        }
     }
 
     private void Update()
@@ -63,9 +75,21 @@ public class BossSpirit : MonoBehaviour, IHitReaction
             return;
         }
 
-        if (invincibleTimer > 0f)
+        if (isInvincibleActive)
         {
             invincibleTimer -= Time.deltaTime;
+            invincibleBlinkTimer += Time.deltaTime;
+
+            if (invincibleTimer <= 0f)
+            {
+                invincibleTimer = 0f;
+                isInvincibleActive = false;
+                RestoreSpriteColor();
+            }
+            else
+            {
+                UpdateInvincibleBlink();
+            }
         }
 
         if (state == SpiritState.Roaming)
@@ -84,17 +108,47 @@ public class BossSpirit : MonoBehaviour, IHitReaction
         }
     }
 
+    private void OnDisable()
+    {
+        isInvincibleActive = false;
+        invincibleTimer = 0f;
+        invincibleBlinkTimer = 0f;
+        RestoreSpriteColor();
+    }
+
     #endregion
 
     #region Spirit Initialization
 
     public void Init(GreenBossAttack attack, SpiritType type, Transform boss)
     {
+        StopAllCoroutines();
+
         bossAttack = attack;
         spiritType = type;
         isDead = false;
-        invincibleTimer = spawnInvincibleTime;
+        invincibleTimer = Mathf.Max(0f, spawnInvincibleTime);
+        isInvincibleActive = invincibleTimer > 0f;
+        invincibleBlinkTimer = 0f;
         waveTimer = Random.Range(0f, 10f);
+
+        if (spiritSpriteRenderer == null)
+        {
+            spiritSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (spiritSpriteRenderer != null)
+            {
+                originalSpriteColor = spiritSpriteRenderer.color;
+            }
+        }
+
+        if (isInvincibleActive)
+        {
+            UpdateInvincibleBlink();
+        }
+        else
+        {
+            RestoreSpriteColor();
+        }
 
         myPoolKey = type switch
         {
@@ -222,6 +276,9 @@ public class BossSpirit : MonoBehaviour, IHitReaction
         if (status.GetHPRatio() <= 0)
         {
             isDead = true;
+            isInvincibleActive = false;
+            invincibleTimer = 0f;
+            RestoreSpriteColor();
 
             if (bossAttack != null)
             {
@@ -234,15 +291,15 @@ public class BossSpirit : MonoBehaviour, IHitReaction
 
     private IEnumerator FadeAndReturn()
     {
-        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
+        SpriteRenderer sr = spiritSpriteRenderer != null ? spiritSpriteRenderer : GetComponentInChildren<SpriteRenderer>();
         if (sr != null)
         {
             float elapsed = 0f;
-            Color original = sr.color;
+            Color original = originalSpriteColor;
             while (elapsed < fadeTime)
             {
                 elapsed += Time.deltaTime;
-                sr.color = new Color(original.r, original.g, original.b, Mathf.Lerp(1f, 0f, elapsed / fadeTime));
+                sr.color = new Color(original.r, original.g, original.b, Mathf.Lerp(original.a, 0f, elapsed / fadeTime));
                 yield return null;
             }
             sr.color = original; // 반납 전 색상 복원
@@ -261,6 +318,28 @@ public class BossSpirit : MonoBehaviour, IHitReaction
     #endregion
 
     #region Utility Methods
+
+    private void UpdateInvincibleBlink()
+    {
+        if (spiritSpriteRenderer == null)
+        {
+            return;
+        }
+
+        float t = 0.5f + 0.5f * Mathf.Cos(invincibleBlinkTimer * invincibleBlinkSpeed);
+        float alpha = Mathf.Lerp(invincibleMinAlpha, invincibleMaxAlpha, t);
+        Color c = originalSpriteColor;
+        c.a = originalSpriteColor.a * alpha;
+        spiritSpriteRenderer.color = c;
+    }
+
+    private void RestoreSpriteColor()
+    {
+        if (spiritSpriteRenderer != null)
+        {
+            spiritSpriteRenderer.color = originalSpriteColor;
+        }
+    }
 
     private void SetNewRandomTarget()
     {

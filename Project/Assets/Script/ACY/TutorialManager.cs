@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class TutorialManager : MonoBehaviour
 {
@@ -53,6 +55,12 @@ public class TutorialManager : MonoBehaviour
 
     private TutorialUIStyler uiStyler;
     private PlayerInput playerInput;
+    private GameObject skipConfirmPanel;
+    private bool pausedBySkipModal = false;
+    private bool isSkippingTutorial = false;
+
+    public static bool IsTutorialSceneActive => SceneManager.GetActiveScene().name == "Tutorial";
+    public static bool IsSkipConfirmOpen => Instance != null && Instance.skipConfirmPanel != null && Instance.skipConfirmPanel.activeSelf;
 
     // 현재 단계 진행도 추적 상태
     private int currentActionCount = 0;
@@ -187,10 +195,17 @@ public class TutorialManager : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         StopAllCoroutines();
+        tipCoroutine = null;
         isStepActive = false;
         isStepCompleted = false;
         currentStepIndex = -1;
         pendingStepQueue.Clear();
+        pausedBySkipModal = false;
+        isSkippingTutorial = false;
+        if (skipConfirmPanel != null)
+        {
+            skipConfirmPanel.SetActive(false);
+        }
         ClearBarriers();
         HideTutorialCard();
 
@@ -203,6 +218,9 @@ public class TutorialManager : MonoBehaviour
 
     private void Update()
     {
+        if (IsSkipConfirmOpen || isSkippingTutorial)
+            return;
+
         if (!isStepActive || isStepCompleted || currentStepIndex < 0 || currentStepIndex >= steps.Count)
             return;
 
@@ -217,7 +235,8 @@ public class TutorialManager : MonoBehaviour
 
         if (currentStep.condition == TutorialCondition.None)
         {
-            if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
+            bool mouseClick = Input.GetMouseButtonDown(0) && !PlayerInputScript.IsPointerOverInteractiveUI();
+            if (mouseClick || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
             {
                 StartCoroutine(CompleteStepRoutine(currentStep));
             }
@@ -1014,7 +1033,9 @@ public class TutorialManager : MonoBehaviour
                 title,
                 dialogue,
                 initialProgress,
-                initialBadge);
+                initialBadge,
+                showSkip: IsTutorialSceneActive,
+                onSkipClick: RequestSkipFromUI);
         }
     }
 
@@ -1076,6 +1097,311 @@ public class TutorialManager : MonoBehaviour
         {
             UI.Instance.HideDialogue();
         }
+    }
+
+    #endregion
+
+    #region Tutorial Skip
+
+    public static bool HandleEscape()
+    {
+        if (!IsSkipConfirmOpen) return false;
+        Instance.CloseSkipConfirmModal();
+        return true;
+    }
+
+    public void RequestSkipFromUI()
+    {
+        if (isSkippingTutorial) return;
+        if (GameManager.instance != null && GameManager.instance.IsTransitioning) return;
+
+        if (IsTutorialSceneActive)
+        {
+            OpenSkipConfirmModal();
+        }
+    }
+
+    public void OpenSkipConfirmModal()
+    {
+        if (isSkippingTutorial || !IsTutorialSceneActive) return;
+
+        Transform canvasTf = GetOverlayCanvasTransform();
+        if (canvasTf == null)
+        {
+            ConfirmSkipTutorial();
+            return;
+        }
+
+        EnsureSkipConfirmPanel(canvasTf);
+        if (skipConfirmPanel == null)
+        {
+            ConfirmSkipTutorial();
+            return;
+        }
+
+        if (!skipConfirmPanel.activeSelf)
+        {
+            bool alreadyPaused = GameManager.instance != null && GameManager.instance.isSetting;
+            if (!alreadyPaused)
+            {
+                pausedBySkipModal = true;
+                Time.timeScale = 0f;
+                if (GameManager.instance != null) GameManager.instance.isSetting = true;
+                if (AudioManager.instance != null) AudioManager.instance.PauseSFX();
+                if (Player.instance != null) Player.instance.CloseSetting();
+            }
+            else
+            {
+                pausedBySkipModal = false;
+            }
+        }
+
+        skipConfirmPanel.transform.SetAsLastSibling();
+        skipConfirmPanel.SetActive(true);
+        SettingsUIStyler.ClearEventSelection();
+    }
+
+    public void CloseSkipConfirmModal()
+    {
+        if (skipConfirmPanel != null)
+        {
+            skipConfirmPanel.SetActive(false);
+        }
+
+        if (pausedBySkipModal)
+        {
+            pausedBySkipModal = false;
+            Time.timeScale = 1f;
+            if (GameManager.instance != null) GameManager.instance.isSetting = false;
+            if (AudioManager.instance != null) AudioManager.instance.ResumeSFX();
+        }
+
+        SettingsUIStyler.ClearEventSelection();
+    }
+
+    public void ConfirmSkipTutorial()
+    {
+        if (isSkippingTutorial) return;
+        isSkippingTutorial = true;
+
+        if (skipConfirmPanel != null)
+        {
+            skipConfirmPanel.SetActive(false);
+        }
+
+        CloseActiveMenuOverlays();
+
+        pausedBySkipModal = false;
+        Time.timeScale = 1f;
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.isSetting = false;
+        }
+        if (AudioManager.instance != null)
+        {
+            AudioManager.instance.ResumeSFX();
+        }
+
+        StopAllCoroutines();
+        tipCoroutine = null;
+
+        for (int i = 0; i < steps.Count; i++)
+        {
+            TutorialStep step = steps[i];
+            if (step != null && !string.IsNullOrEmpty(step.stepName) && step.stepName != "발판")
+            {
+                completedStepNames.Add(step.stepName);
+            }
+        }
+
+        SyncBarriersWithCompletedSteps(playEffect: false);
+        isStepActive = false;
+        isStepCompleted = false;
+        currentStepIndex = -1;
+        pendingStepQueue.Clear();
+        HideTutorialCard();
+
+        if (Player.instance != null)
+        {
+            Player.instance.ResetStateOnSceneLoad();
+            if (Player.instance.status != null)
+            {
+                Player.instance.status.ResetStatus();
+            }
+        }
+
+        SettingsUIStyler.ClearEventSelection();
+
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.LoadScene("Red");
+        }
+        else
+        {
+            SceneManager.LoadSceneAsync("Red");
+        }
+    }
+
+    private static void CloseActiveMenuOverlays()
+    {
+        if (UI.Instance != null && UI.Instance.settingPanel != null)
+        {
+            Transform kbTf = UI.Instance.settingPanel.transform.Find("KeyBindingPanel");
+            if (kbTf != null)
+            {
+                KeyBindingPanel kbPanel = kbTf.GetComponent<KeyBindingPanel>();
+                if (kbPanel != null && kbPanel.IsOpen)
+                {
+                    kbPanel.Close();
+                }
+            }
+            UI.Instance.settingPanel.SetActive(false);
+        }
+
+        if (Player.instance != null)
+        {
+            Player.instance.CloseSetting();
+        }
+    }
+
+    private static Transform GetOverlayCanvasTransform()
+    {
+        if (UI.Instance != null)
+        {
+            if (UI.Instance.settingPanel != null && UI.Instance.settingPanel.transform.parent != null)
+            {
+                return UI.Instance.settingPanel.transform.parent;
+            }
+            if (UI.Instance.talkPanel != null && UI.Instance.talkPanel.transform.parent != null)
+            {
+                return UI.Instance.talkPanel.transform.parent;
+            }
+        }
+        if (Player.instance != null && Player.instance.canvas != null)
+        {
+            return Player.instance.canvas.transform;
+        }
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        return canvas != null ? canvas.transform : null;
+    }
+
+    private void EnsureSkipConfirmPanel(Transform canvasTf)
+    {
+        if (skipConfirmPanel != null) return;
+
+        Transform existing = canvasTf.Find("TutorialSkipConfirmPanel");
+        if (existing != null)
+        {
+            skipConfirmPanel = existing.gameObject;
+            return;
+        }
+
+        GameObject panelObj = new GameObject("TutorialSkipConfirmPanel", typeof(RectTransform), typeof(Image));
+        panelObj.layer = canvasTf.gameObject.layer;
+        panelObj.transform.SetParent(canvasTf, false);
+
+        RectTransform panelRt = panelObj.GetComponent<RectTransform>();
+        panelRt.anchorMin = Vector2.zero;
+        panelRt.anchorMax = Vector2.one;
+        panelRt.offsetMin = Vector2.zero;
+        panelRt.offsetMax = Vector2.zero;
+
+        Image backdropImg = panelObj.GetComponent<Image>();
+        backdropImg.color = new Color(0.06f, 0.05f, 0.05f, 0.74f);
+        backdropImg.raycastTarget = true;
+
+        GameObject boardObj = new GameObject("ConfirmBoard", typeof(RectTransform), typeof(Image));
+        boardObj.layer = panelObj.layer;
+        boardObj.transform.SetParent(panelObj.transform, false);
+
+        RectTransform boardRt = boardObj.GetComponent<RectTransform>();
+        boardRt.anchorMin = new Vector2(0.5f, 0.5f);
+        boardRt.anchorMax = new Vector2(0.5f, 0.5f);
+        boardRt.pivot = new Vector2(0.5f, 0.5f);
+        boardRt.anchoredPosition = Vector2.zero;
+        boardRt.sizeDelta = new Vector2(580f, 350f);
+
+        Image boardImg = boardObj.GetComponent<Image>();
+        Sprite parchment = SettingsUIStyler.GetParchmentFrameSprite();
+        if (parchment != null)
+        {
+            boardImg.sprite = parchment;
+            boardImg.type = Image.Type.Sliced;
+            boardImg.pixelsPerUnitMultiplier = 1f;
+            boardImg.color = Color.white;
+        }
+        else
+        {
+            boardImg.color = new Color(0.92f, 0.84f, 0.72f, 1f);
+        }
+
+        TMP_FontAsset tmpFont = SettingsUIStyler.GetPixelTmpFont(canvasTf);
+        Color inkDark = new Color(0.22f, 0.12f, 0.10f, 1f);
+
+        SettingsUIStyler.EnsureTmpLabel(
+            boardObj.transform,
+            "TitleText",
+            "튜토리얼 스킵",
+            tmpFont,
+            32f,
+            inkDark,
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, 118f),
+            new Vector2(460f, 46f),
+            TextAlignmentOptions.Center);
+
+        SettingsUIStyler.EnsureDividerRule(boardObj.transform, "HeaderRule", 82f);
+
+        TMP_Text messageText = SettingsUIStyler.EnsureTmpLabel(
+            boardObj.transform,
+            "MessageText",
+            "튜토리얼을 건너뛰고\n본 게임을 바로 시작하시겠습니까?",
+            tmpFont,
+            23f,
+            inkDark,
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, 8f),
+            new Vector2(490f, 110f),
+            TextAlignmentOptions.Center);
+        messageText.lineSpacing = 8f;
+        messageText.textWrappingMode = TextWrappingModes.Normal;
+
+        Transform frameTf = UI.Instance != null && UI.Instance.settingPanel != null
+            ? UI.Instance.settingPanel.transform.Find("Scroll View")
+            : null;
+        Sprite normalBtnSprite = SettingsUIStyler.GetButtonSprite(frameTf);
+        Sprite dangerBtnSprite = SettingsUIStyler.FindSpriteByName("Chroma_Button_Red")
+            ?? SettingsUIStyler.FindSpriteByName("Chroma_Button_Danger")
+            ?? normalBtnSprite;
+
+        Button yesBtn = SettingsUIStyler.EnsureDisplayButton(
+            boardObj.transform,
+            "YesButton",
+            new Vector2(-120f, -104f),
+            new Vector2(200f, 62f),
+            normalBtnSprite,
+            Color.white);
+        SettingsUIStyler.EnsureTmpButtonLabel(yesBtn.transform, "예", tmpFont, 26f);
+        yesBtn.onClick.AddListener(ConfirmSkipTutorial);
+
+        Button noBtn = SettingsUIStyler.EnsureDisplayButton(
+            boardObj.transform,
+            "NoButton",
+            new Vector2(120f, -104f),
+            new Vector2(200f, 62f),
+            dangerBtnSprite,
+            Color.white);
+        TMP_Text noLabel = SettingsUIStyler.EnsureTmpButtonLabel(noBtn.transform, "아니오", tmpFont, 26f);
+        if (dangerBtnSprite != normalBtnSprite)
+        {
+            noLabel.color = new Color(0.98f, 0.92f, 0.88f, 1f);
+            noLabel.outlineColor = new Color(0.24f, 0.10f, 0.09f, 0.9f);
+            noLabel.outlineWidth = 0.16f;
+        }
+        noBtn.onClick.AddListener(CloseSkipConfirmModal);
+
+        panelObj.SetActive(false);
+        skipConfirmPanel = panelObj;
     }
 
     #endregion
