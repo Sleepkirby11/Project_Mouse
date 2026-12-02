@@ -4,13 +4,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 적 피격 시 기존 Particle_Hit 프리팹을 대체해
-/// 적 크기와 플레이어 스탠스 색상에 맞춰 선명하게 재생되는 픽셀 아트 타격 이펙트입니다.
+/// 적 일반 선 피격 시 360도 전방위로 불규칙하게 잉크를 흩뿌리고,
+/// 튄 잉크가 화면에 탁 묻어 잠시 머물다 서서히 사라지는 비회전(0°) 32비트 도트 스플래터 이펙트입니다.
+/// 모든 입자는 화면 X/Y 격자에 수직·수평 정렬된 직사각형/도트 블록으로 렌더링됩니다.
 /// </summary>
 public class EnemyHitParticles : MonoBehaviour
 {
-    private const float CleanupDelay = 0.55f;
-    private const int MinOverlaySortingOrder = 520;
+    private const float CleanupDelay = 1.28f;
+    private const int DefaultEnemySortingOrder = 250;
 
     private sealed class PoolHost : MonoBehaviour
     {
@@ -27,24 +28,21 @@ public class EnemyHitParticles : MonoBehaviour
     private static readonly Queue<EnemyHitParticles> pool = new Queue<EnemyHitParticles>();
     private static readonly List<EnemyHitParticles> activeInstances = new List<EnemyHitParticles>();
 
-    private static Texture2D sharedSlashTex;
-    private static Texture2D sharedDiamondTex;
-    private static Texture2D sharedRingTex;
+    private static Texture2D sharedSplatAtlasTex;
+    private static Texture2D sharedRectTex;
     private static Texture2D sharedDropletTex;
+    private static Texture2D sharedSpeckTex;
 
-    private static Material sharedSlashMat;
-    private static Material sharedDiamondMat;
-    private static Material sharedRingMat;
+    private static Material sharedSplatMat;
+    private static Material sharedRectMat;
     private static Material sharedDropletMat;
+    private static Material sharedSpeckMat;
 
-    private ParticleSystem flashPS;
-    private ParticleSystem ringPS;
-    private ParticleSystem sparkPS;
+    private ParticleSystem blotPS;
+    private ParticleSystem rectPS;
     private ParticleSystem dropletPS;
+    private ParticleSystem speckPS;
 
-    private Transform followTarget;
-    private Collider2D followCollider;
-    private SpriteRenderer followSprite;
     private Coroutine returnRoutine;
     private bool built;
 
@@ -64,9 +62,9 @@ public class EnemyHitParticles : MonoBehaviour
         float extent = ResolveTargetExtent(col, sr);
 
         int layerId = sr != null ? sr.sortingLayerID : 0;
-        int baseOrder = sr != null ? Mathf.Max(MinOverlaySortingOrder, sr.sortingOrder + 5) : MinOverlaySortingOrder;
+        int enemyOrder = sr != null ? sr.sortingOrder : DefaultEnemySortingOrder;
 
-        PlayInternalStatic(center, extent, stance, target, col, sr, layerId, baseOrder);
+        PlayInternalStatic(center, extent, stance, layerId, enemyOrder);
     }
 
     public static void PlayAt(
@@ -76,16 +74,13 @@ public class EnemyHitParticles : MonoBehaviour
         int sortingLayerId = 0,
         int baseSortingOrder = 256)
     {
-        PlayInternalStatic(worldCenter, targetRadius, stance, null, null, null, sortingLayerId, baseSortingOrder);
+        PlayInternalStatic(worldCenter, targetRadius, stance, sortingLayerId, baseSortingOrder);
     }
 
     private static void PlayInternalStatic(
         Vector3 worldCenter,
         float targetExtent,
         PlayerStatus.Stance stance,
-        Transform target,
-        Collider2D targetCollider,
-        SpriteRenderer targetSprite,
         int sortingLayerId,
         int baseSortingOrder)
     {
@@ -96,15 +91,7 @@ public class EnemyHitParticles : MonoBehaviour
             return;
         }
 
-        inst.PlayInternal(
-            worldCenter,
-            targetExtent,
-            stance,
-            target,
-            targetCollider,
-            targetSprite,
-            sortingLayerId,
-            baseSortingOrder);
+        inst.PlayInternal(worldCenter, targetExtent, stance, sortingLayerId, baseSortingOrder);
     }
 
     private static Collider2D ResolveTargetCollider(Transform target)
@@ -129,21 +116,21 @@ public class EnemyHitParticles : MonoBehaviour
     private static SpriteRenderer ResolveTargetSprite(Transform target)
     {
         SpriteRenderer[] renderers = target.GetComponentsInChildren<SpriteRenderer>(false);
-        SpriteRenderer best = null;
-        int bestOrder = int.MinValue;
+        SpriteRenderer lowest = null;
+        int lowestOrder = int.MaxValue;
 
         for (int i = 0; i < renderers.Length; i++)
         {
             SpriteRenderer sr = renderers[i];
             if (sr == null || !sr.enabled) continue;
 
-            if (best == null || sr.sortingOrder > bestOrder)
+            if (lowest == null || sr.sortingOrder < lowestOrder)
             {
-                best = sr;
-                bestOrder = sr.sortingOrder;
+                lowest = sr;
+                lowestOrder = sr.sortingOrder;
             }
         }
-        return best;
+        return lowest;
     }
 
     private static Vector3 ResolveTargetCenter(Transform target, Collider2D col, SpriteRenderer sr)
@@ -174,21 +161,10 @@ public class EnemyHitParticles : MonoBehaviour
         return 0.7f;
     }
 
-    private void LateUpdate()
-    {
-        if (followTarget != null && followTarget.gameObject.activeInHierarchy)
-        {
-            transform.position = ResolveTargetCenter(followTarget, followCollider, followSprite);
-        }
-    }
-
     private void PlayInternal(
         Vector3 worldCenter,
         float targetExtent,
         PlayerStatus.Stance stance,
-        Transform target,
-        Collider2D targetCollider,
-        SpriteRenderer targetSprite,
         int sortingLayerId,
         int baseSortingOrder)
     {
@@ -201,39 +177,36 @@ public class EnemyHitParticles : MonoBehaviour
             returnRoutine = null;
         }
 
-        followTarget = target;
-        followCollider = targetCollider;
-        followSprite = targetSprite;
         transform.position = worldCenter;
 
-        float scale = Mathf.Clamp(targetExtent * 0.70f, 0.75f, 1.35f);
-        GetStancePalette(stance, out Color highlight, out Color core, out Color tail);
-        ApplyAppearance(scale, highlight, core, tail, sortingLayerId, baseSortingOrder);
+        float scale = Mathf.Clamp(targetExtent * 0.92f, 0.95f, 1.65f);
+        GetInkPalette(stance, out Color accent, out Color primary, out Color deep);
+        ApplyAppearance(scale, accent, primary, deep, sortingLayerId, baseSortingOrder);
 
         if (!activeInstances.Contains(this))
         {
             activeInstances.Add(this);
         }
 
-        if (flashPS != null)
+        if (blotPS != null)
         {
-            flashPS.Play(false);
-            flashPS.Emit(3);
+            blotPS.Play(false);
+            blotPS.Emit(4);
         }
-        if (ringPS != null)
+        if (rectPS != null)
         {
-            ringPS.Play(false);
-            ringPS.Emit(2);
-        }
-        if (sparkPS != null)
-        {
-            sparkPS.Play(false);
-            sparkPS.Emit(22);
+            rectPS.Play(false);
+            rectPS.Emit(16);
         }
         if (dropletPS != null)
         {
             dropletPS.Play(false);
-            dropletPS.Emit(12);
+            dropletPS.Emit(14);
+        }
+        if (speckPS != null)
+        {
+            speckPS.Play(false);
+            speckPS.Emit(18);
         }
 
         returnRoutine = StartCoroutine(ReturnAfterDelay());
@@ -241,116 +214,116 @@ public class EnemyHitParticles : MonoBehaviour
 
     private void ApplyAppearance(
         float scale,
-        Color highlight,
-        Color core,
-        Color tail,
+        Color accent,
+        Color primary,
+        Color deep,
         int sortingLayerId,
         int baseSortingOrder)
     {
-        int orderBase = Mathf.Max(MinOverlaySortingOrder, baseSortingOrder);
+        int orderBase = baseSortingOrder - 4;
+        float sizeScale = scale * 1.5f;
+        float spreadScale = scale * 1.15f;
+        Color deepFade = new Color(deep.r, deep.g, deep.b, 0f);
 
-        if (flashPS != null)
+        if (blotPS != null)
         {
-            var main = flashPS.main;
-            main.startSize = new ParticleSystem.MinMaxCurve(1.35f * scale, 1.85f * scale);
-            main.startColor = new ParticleSystem.MinMaxGradient(Color.white, highlight);
+            var main = blotPS.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f * spreadScale, 5.2f * spreadScale);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.45f * sizeScale, 2.25f * sizeScale);
+            main.startColor = new ParticleSystem.MinMaxGradient(accent, primary);
 
-            var col = flashPS.colorOverLifetime;
-            col.color = BuildGradient(
-                Color.white,
-                new Color(highlight.r, highlight.g, highlight.b, 0.96f),
-                new Color(core.r, core.g, core.b, 0f));
+            var shape = blotPS.shape;
+            shape.radius = 0.25f * spreadScale;
 
-            ApplySorting(flashPS, sortingLayerId, orderBase + 3);
+            var col = blotPS.colorOverLifetime;
+            col.color = BuildStainGradient(accent, primary, deepFade);
+
+            ApplySorting(blotPS, sortingLayerId, orderBase + 1);
         }
 
-        if (ringPS != null)
+        if (rectPS != null)
         {
-            var main = ringPS.main;
-            main.startSize = new ParticleSystem.MinMaxCurve(1.45f * scale, 1.85f * scale);
-            main.startColor = new Color(highlight.r, highlight.g, highlight.b, 0.98f);
+            var main = rectPS.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(6.8f * spreadScale, 14.2f * spreadScale);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(0.24f * sizeScale, 0.72f * sizeScale);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(0.18f * sizeScale, 0.54f * sizeScale);
+            main.startSizeZ = 1f;
+            main.startColor = new ParticleSystem.MinMaxGradient(accent, primary);
 
-            var col = ringPS.colorOverLifetime;
-            col.color = BuildGradient(
-                new Color(Color.white.r, Color.white.g, Color.white.b, 0.98f),
-                new Color(core.r, core.g, core.b, 0.85f),
-                new Color(tail.r, tail.g, tail.b, 0f));
+            var shape = rectPS.shape;
+            shape.radius = 0.20f * spreadScale;
 
-            ApplySorting(ringPS, sortingLayerId, orderBase + 1);
-        }
+            var col = rectPS.colorOverLifetime;
+            col.color = BuildBurstGradient(accent, primary, deepFade);
 
-        if (sparkPS != null)
-        {
-            var main = sparkPS.main;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(4.6f * scale, 9.6f * scale);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.38f);
-            main.startColor = new ParticleSystem.MinMaxGradient(Color.white, core);
-
-            var shape = sparkPS.shape;
-            shape.radius = 0.28f * scale;
-
-            var col = sparkPS.colorOverLifetime;
-            col.color = BuildGradient(
-                Color.white,
-                new Color(core.r, core.g, core.b, 0.95f),
-                new Color(tail.r, tail.g, tail.b, 0f));
-
-            ApplySorting(sparkPS, sortingLayerId, orderBase + 2);
+            ApplySorting(rectPS, sortingLayerId, orderBase + 3);
         }
 
         if (dropletPS != null)
         {
             var main = dropletPS.main;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f * scale, 5.4f * scale);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.20f, 0.34f);
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(highlight.r, highlight.g, highlight.b, 0.98f),
-                new Color(core.r, core.g, core.b, 0.98f));
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f * spreadScale, 9.2f * spreadScale);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.30f * sizeScale, 0.54f * sizeScale);
+            main.startColor = new ParticleSystem.MinMaxGradient(primary, deep);
 
             var shape = dropletPS.shape;
-            shape.radius = 0.28f * scale;
+            shape.radius = 0.24f * spreadScale;
 
             var col = dropletPS.colorOverLifetime;
-            col.color = BuildGradient(
-                new Color(highlight.r, highlight.g, highlight.b, 0.98f),
-                new Color(core.r, core.g, core.b, 0.86f),
-                new Color(tail.r, tail.g, tail.b, 0f));
+            col.color = BuildStainGradient(primary, deep, deepFade);
 
-            ApplySorting(dropletPS, sortingLayerId, orderBase);
+            ApplySorting(dropletPS, sortingLayerId, orderBase + 2);
+        }
+
+        if (speckPS != null)
+        {
+            var main = speckPS.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(5.2f * spreadScale, 12.5f * spreadScale);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f * sizeScale, 0.32f * sizeScale);
+            main.startColor = new ParticleSystem.MinMaxGradient(accent, primary);
+
+            var shape = speckPS.shape;
+            shape.radius = 0.22f * spreadScale;
+
+            var col = speckPS.colorOverLifetime;
+            col.color = BuildStainGradient(accent, primary, deepFade);
+
+            ApplySorting(speckPS, sortingLayerId, orderBase);
         }
     }
 
-    private static void GetStancePalette(
+    private static void GetInkPalette(
         PlayerStatus.Stance stance,
-        out Color highlight,
-        out Color core,
-        out Color tail)
+        out Color accent,
+        out Color primary,
+        out Color deep)
     {
         switch (stance)
         {
             case PlayerStatus.Stance.Red:
-                highlight = new Color(1f, 0.90f, 0.82f, 1f);
-                core = new Color(1f, 0.28f, 0.24f, 1f);
-                tail = new Color(0.72f, 0.06f, 0.14f, 0f);
+                accent = new Color(1.00f, 0.48f, 0.38f, 1f);
+                primary = new Color(0.95f, 0.14f, 0.22f, 1f);
+                deep = new Color(0.54f, 0.03f, 0.10f, 1f);
                 break;
 
             case PlayerStatus.Stance.Green:
-                highlight = new Color(0.88f, 1f, 0.90f, 1f);
-                core = new Color(0.24f, 0.92f, 0.46f, 1f);
-                tail = new Color(0.06f, 0.56f, 0.24f, 0f);
+                accent = new Color(0.62f, 1.00f, 0.72f, 1f);
+                primary = new Color(0.14f, 0.86f, 0.42f, 1f);
+                deep = new Color(0.04f, 0.44f, 0.20f, 1f);
                 break;
 
             case PlayerStatus.Stance.Blue:
-                highlight = new Color(0.86f, 0.96f, 1f, 1f);
-                core = new Color(0.28f, 0.68f, 1f, 1f);
-                tail = new Color(0.08f, 0.28f, 0.82f, 0f);
+                accent = new Color(0.56f, 0.90f, 1.00f, 1f);
+                primary = new Color(0.16f, 0.56f, 1.00f, 1f);
+                deep = new Color(0.06f, 0.20f, 0.68f, 1f);
                 break;
 
             case PlayerStatus.Stance.White:
             default:
-                highlight = Color.white;
-                core = new Color(0.92f, 0.96f, 1f, 1f);
-                tail = new Color(0.68f, 0.76f, 0.88f, 0f);
+                accent = Color.white;
+                primary = new Color(0.92f, 0.96f, 1.00f, 1f);
+                deep = new Color(0.60f, 0.68f, 0.78f, 1f);
                 break;
         }
     }
@@ -369,48 +342,58 @@ public class EnemyHitParticles : MonoBehaviour
             StopCoroutine(returnRoutine);
             returnRoutine = null;
         }
-        followTarget = null;
-        followCollider = null;
-        followSprite = null;
         StopAllSystems();
         ReleaseInstance(this);
     }
 
     private void StopAllSystems()
     {
-        if (flashPS != null) flashPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (ringPS != null) ringPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        if (sparkPS != null) sparkPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (blotPS != null) blotPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (rectPS != null) rectPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         if (dropletPS != null) dropletPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (speckPS != null) speckPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
     private void EnsureBuilt()
     {
-        if (built)
-        {
-            return;
-        }
+        if (built) return;
 
         EnsureHostAndAssets();
 
-        flashPS = CreateFlashSystem();
-        ringPS = CreateRingSystem();
-        sparkPS = CreateSparkSystem();
+        blotPS = CreateBlotSystem();
+        rectPS = CreateRectBurstSystem();
         dropletPS = CreateDropletSystem();
+        speckPS = CreateSpeckSystem();
 
         built = true;
     }
 
-    private ParticleSystem CreateFlashSystem()
+    /// <summary>
+    /// 회전(0°) 없이 4가지 축 정렬 도트 잉크 얼룩 중 하나가 360도로 튀어 화면에 묻어 서서히 사라지는 레이어.
+    /// </summary>
+    private ParticleSystem CreateBlotSystem()
     {
-        ParticleSystem ps = CreateBaseSystem("EnemyHitFlash", sharedSlashMat, MinOverlaySortingOrder + 3);
+        ParticleSystem ps = CreateBaseSystem("EnemyHitInkBlot", sharedSplatMat, DefaultEnemySortingOrder - 3);
         var main = ps.main;
-        main.simulationSpace = ParticleSystemSimulationSpace.Local;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.14f, 0.21f);
-        main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(1.35f, 1.85f);
-        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI);
-        main.maxParticles = 6;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.72f, 1.12f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f, 5.2f);
+        main.startSize = new ParticleSystem.MinMaxCurve(1.45f, 2.25f);
+        main.startRotation = 0f;
+        main.gravityModifier = 0.04f;
+        main.maxParticles = 8;
+
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.25f;
+        shape.radiusThickness = 1f;
+
+        ConfigureRandomSheetTile(ps, 4, 1);
+
+        var limitVel = ps.limitVelocityOverLifetime;
+        limitVel.enabled = true;
+        limitVel.limit = 0.04f;
+        limitVel.dampen = 0.58f;
 
         var col = ps.colorOverLifetime;
         col.enabled = true;
@@ -418,51 +401,46 @@ public class EnemyHitParticles : MonoBehaviour
         var sol = ps.sizeOverLifetime;
         sol.enabled = true;
         sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 0.55f),
-            new Keyframe(0.20f, 1.25f),
-            new Keyframe(1f, 0f)));
+            new Keyframe(0f, 0.42f),
+            new Keyframe(0.10f, 1.12f),
+            new Keyframe(0.60f, 1.04f),
+            new Keyframe(1f, 0.90f)));
 
         return ps;
     }
 
-    private ParticleSystem CreateRingSystem()
+    /// <summary>
+    /// 회전(0°) 없는 직사각형 도트 입자들이 360도 전방위로 불규칙하게 흩뿌려지는 레이어.
+    /// </summary>
+    private ParticleSystem CreateRectBurstSystem()
     {
-        ParticleSystem ps = CreateBaseSystem("EnemyHitRing", sharedRingMat, MinOverlaySortingOrder + 1);
-        var main = ps.main;
-        main.simulationSpace = ParticleSystemSimulationSpace.Local;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.17f, 0.23f);
-        main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(1.45f, 1.85f);
-        main.maxParticles = 4;
-
-        var col = ps.colorOverLifetime;
-        col.enabled = true;
-
-        var sol = ps.sizeOverLifetime;
-        sol.enabled = true;
-        sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 0.40f),
-            new Keyframe(1f, 1.85f)));
-
-        return ps;
-    }
-
-    private ParticleSystem CreateSparkSystem()
-    {
-        ParticleSystem ps = CreateBaseSystem("EnemyHitSparks", sharedDiamondMat, MinOverlaySortingOrder + 2);
+        ParticleSystem ps = CreateBaseSystem("EnemyHitInkRects", sharedRectMat, DefaultEnemySortingOrder - 1);
         var main = ps.main;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.40f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(4.6f, 9.6f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.38f);
-        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.gravityModifier = 0.45f;
-        main.maxParticles = 30;
+        main.startSpeed = new ParticleSystem.MinMaxCurve(6.8f, 14.2f);
+        main.startSize3D = true;
+        main.startSizeX = new ParticleSystem.MinMaxCurve(0.24f, 0.72f);
+        main.startSizeY = new ParticleSystem.MinMaxCurve(0.18f, 0.54f);
+        main.startSizeZ = 1f;
+        main.startRotation = 0f;
+        main.gravityModifier = 0.85f;
+        main.maxParticles = 28;
 
         var shape = ps.shape;
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 0.28f;
+        shape.radius = 0.20f;
         shape.radiusThickness = 1f;
+
+        var limitVel = ps.limitVelocityOverLifetime;
+        limitVel.enabled = true;
+        limitVel.limit = 1.4f;
+        limitVel.dampen = 0.28f;
+
+        var noise = ps.noise;
+        noise.enabled = true;
+        noise.strength = 0.45f;
+        noise.frequency = 1.8f;
 
         var col = ps.colorOverLifetime;
         col.enabled = true;
@@ -470,28 +448,37 @@ public class EnemyHitParticles : MonoBehaviour
         var sol = ps.sizeOverLifetime;
         sol.enabled = true;
         sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 1f),
-            new Keyframe(0.28f, 1.12f),
-            new Keyframe(1f, 0f)));
+            new Keyframe(0f, 1.08f),
+            new Keyframe(0.35f, 0.92f),
+            new Keyframe(1f, 0.10f)));
 
         return ps;
     }
 
+    /// <summary>
+    /// 회전(0°) 없는 도트 잉크 방울이 화면에 묻어 아주 천천히 아래로 흐르며 사라지는 레이어.
+    /// </summary>
     private ParticleSystem CreateDropletSystem()
     {
-        ParticleSystem ps = CreateBaseSystem("EnemyHitDroplets", sharedDropletMat, MinOverlaySortingOrder);
+        ParticleSystem ps = CreateBaseSystem("EnemyHitInkDroplets", sharedDropletMat, DefaultEnemySortingOrder - 2);
         var main = ps.main;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.26f, 0.44f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 5.4f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.20f, 0.34f);
-        main.gravityModifier = 0.85f;
-        main.maxParticles = 18;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.75f, 1.18f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f, 9.2f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.30f, 0.54f);
+        main.startRotation = 0f;
+        main.gravityModifier = 0.14f;
+        main.maxParticles = 24;
 
         var shape = ps.shape;
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 0.28f;
+        shape.radius = 0.24f;
         shape.radiusThickness = 1f;
+
+        var limitVel = ps.limitVelocityOverLifetime;
+        limitVel.enabled = true;
+        limitVel.limit = 0.08f;
+        limitVel.dampen = 0.50f;
 
         var col = ps.colorOverLifetime;
         col.enabled = true;
@@ -499,10 +486,65 @@ public class EnemyHitParticles : MonoBehaviour
         var sol = ps.sizeOverLifetime;
         sol.enabled = true;
         sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 0.95f),
-            new Keyframe(1f, 0.12f)));
+            new Keyframe(0f, 0.70f),
+            new Keyframe(0.12f, 1.05f),
+            new Keyframe(0.65f, 0.96f),
+            new Keyframe(1f, 0.78f)));
 
         return ps;
+    }
+
+    /// <summary>
+    /// 회전(0°) 없는 미세 정사각형 도트가 넓은 반경으로 흩뿌려져 화면에 묻은 채 서서히 사라지는 레이어.
+    /// </summary>
+    private ParticleSystem CreateSpeckSystem()
+    {
+        ParticleSystem ps = CreateBaseSystem("EnemyHitInkSpecks", sharedSpeckMat, DefaultEnemySortingOrder - 4);
+        var main = ps.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.68f, 1.08f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(5.2f, 12.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.32f);
+        main.startRotation = 0f;
+        main.gravityModifier = 0.05f;
+        main.maxParticles = 28;
+
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 0.22f;
+        shape.radiusThickness = 1f;
+
+        var limitVel = ps.limitVelocityOverLifetime;
+        limitVel.enabled = true;
+        limitVel.limit = 0.04f;
+        limitVel.dampen = 0.56f;
+
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+
+        var sol = ps.sizeOverLifetime;
+        sol.enabled = true;
+        sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+            new Keyframe(0f, 0.90f),
+            new Keyframe(0.15f, 1.05f),
+            new Keyframe(0.65f, 0.95f),
+            new Keyframe(1f, 0.70f)));
+
+        return ps;
+    }
+
+    private static void ConfigureRandomSheetTile(ParticleSystem ps, int tilesX, int tilesY)
+    {
+        var tsa = ps.textureSheetAnimation;
+        tsa.enabled = true;
+        tsa.mode = ParticleSystemAnimationMode.Grid;
+        tsa.numTilesX = tilesX;
+        tsa.numTilesY = tilesY;
+        tsa.animation = ParticleSystemAnimationType.WholeSheet;
+        tsa.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+        tsa.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+        tsa.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+        tsa.cycleCount = 1;
     }
 
     private ParticleSystem CreateBaseSystem(string childName, Material mat, int sortingOrder)
@@ -515,10 +557,11 @@ public class EnemyHitParticles : MonoBehaviour
         var main = ps.main;
         main.playOnAwake = false;
         main.loop = false;
-        main.duration = 0.5f;
+        main.duration = 1.2f;
         main.stopAction = ParticleSystemStopAction.None;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startRotation = 0f;
 
         var em = ps.emission;
         em.enabled = false;
@@ -548,7 +591,27 @@ public class EnemyHitParticles : MonoBehaviour
         r.sortingOrder = order;
     }
 
-    private static ParticleSystem.MinMaxGradient BuildGradient(Color start, Color mid, Color end)
+    private static ParticleSystem.MinMaxGradient BuildStainGradient(Color start, Color mid, Color end)
+    {
+        Gradient grad = new Gradient();
+        grad.SetKeys(
+            new[]
+            {
+                new GradientColorKey(start, 0f),
+                new GradientColorKey(mid, 0.35f),
+                new GradientColorKey(end, 1f)
+            },
+            new[]
+            {
+                new GradientAlphaKey(0.96f, 0f),
+                new GradientAlphaKey(0.94f, 0.52f),
+                new GradientAlphaKey(0.55f, 0.80f),
+                new GradientAlphaKey(0f, 1f)
+            });
+        return new ParticleSystem.MinMaxGradient(grad);
+    }
+
+    private static ParticleSystem.MinMaxGradient BuildBurstGradient(Color start, Color mid, Color end)
     {
         Gradient grad = new Gradient();
         grad.SetKeys(
@@ -560,9 +623,9 @@ public class EnemyHitParticles : MonoBehaviour
             },
             new[]
             {
-                new GradientAlphaKey(start.a, 0f),
-                new GradientAlphaKey(mid.a, 0.40f),
-                new GradientAlphaKey(end.a, 1f)
+                new GradientAlphaKey(1f, 0f),
+                new GradientAlphaKey(0.92f, 0.48f),
+                new GradientAlphaKey(0f, 1f)
             });
         return new ParticleSystem.MinMaxGradient(grad);
     }
@@ -579,10 +642,7 @@ public class EnemyHitParticles : MonoBehaviour
             }
         }
 
-        if (host == null)
-        {
-            return null;
-        }
+        if (host == null) return null;
 
         GameObject go = new GameObject("EnemyHitVfxInstance");
         go.transform.SetParent(host.transform, false);
@@ -630,87 +690,105 @@ public class EnemyHitParticles : MonoBehaviour
             host = hostGo.AddComponent<PoolHost>();
         }
 
-        if (sharedSlashTex == null) sharedSlashTex = CreateSlashFlashTexture();
-        if (sharedDiamondTex == null) sharedDiamondTex = CreateDiamondTexture();
-        if (sharedRingTex == null) sharedRingTex = CreateRingTexture();
-        if (sharedDropletTex == null) sharedDropletTex = CreateDropletTexture();
+        if (sharedSplatAtlasTex == null) sharedSplatAtlasTex = CreateBlockySplatAtlasTexture();
+        if (sharedRectTex == null) sharedRectTex = CreateSolidPixelRectTexture();
+        if (sharedDropletTex == null) sharedDropletTex = CreateInkDropletTexture();
+        if (sharedSpeckTex == null) sharedSpeckTex = CreateInkSpeckTexture();
 
-        if (sharedSlashMat == null) sharedSlashMat = CreateMat("EnemyHit_SlashMat", sharedSlashTex);
-        if (sharedDiamondMat == null) sharedDiamondMat = CreateMat("EnemyHit_DiamondMat", sharedDiamondTex);
-        if (sharedRingMat == null) sharedRingMat = CreateMat("EnemyHit_RingMat", sharedRingTex);
-        if (sharedDropletMat == null) sharedDropletMat = CreateMat("EnemyHit_DropletMat", sharedDropletTex);
+        if (sharedSplatMat == null) sharedSplatMat = CreateMat("EnemyHit_InkSplatMat", sharedSplatAtlasTex);
+        if (sharedRectMat == null) sharedRectMat = CreateMat("EnemyHit_InkRectMat", sharedRectTex);
+        if (sharedDropletMat == null) sharedDropletMat = CreateMat("EnemyHit_InkDropletMat", sharedDropletTex);
+        if (sharedSpeckMat == null) sharedSpeckMat = CreateMat("EnemyHit_InkSpeckMat", sharedSpeckTex);
     }
 
-    private static Texture2D CreateSlashFlashTexture()
+    /// <summary>
+    /// 4프레임(48x12, 타일당 12x12) 비회전 축 정렬 저해상도 픽셀 잉크 얼룩 아틀라스.
+    /// 회전 없이도 4가지 서로 다른 불규칙 도트 잉크 얼룩이 랜덤으로 찍힙니다.
+    /// </summary>
+    private static Texture2D CreateBlockySplatAtlasTexture()
     {
-        const int size = 13;
-        Texture2D tex = NewPointTexture(size, "EnemyHit_SlashTex");
-        Color32[] px = new Color32[size * size];
-        int c = size / 2;
-        for (int y = 0; y < size; y++)
+        const int tileSize = 12;
+        const int tileCount = 4;
+        int w = tileSize * tileCount;
+        int h = tileSize;
+        Texture2D tex = NewPointTexture(w, h, "EnemyHit_InkSplatAtlasTex");
+        Color32[] px = new Color32[w * h];
+
+        float[] phaseA = { 0.4f, 1.9f, 3.3f, 4.8f };
+        float[] phaseB = { -0.6f, 0.9f, 2.2f, -1.7f };
+        Vector2Int[,] satellites =
         {
-            for (int x = 0; x < size; x++)
+            { new Vector2Int(10, 9), new Vector2Int(1, 8), new Vector2Int(9, 1) },
+            { new Vector2Int(2, 10), new Vector2Int(10, 4), new Vector2Int(3, 1) },
+            { new Vector2Int(9, 10), new Vector2Int(1, 3), new Vector2Int(10, 2) },
+            { new Vector2Int(1, 9), new Vector2Int(10, 7), new Vector2Int(5, 0) }
+        };
+
+        float c = (tileSize - 1) * 0.5f;
+        for (int t = 0; t < tileCount; t++)
+        {
+            int xOff = t * tileSize;
+            for (int y = 0; y < tileSize; y++)
             {
-                int ax = Mathf.Abs(x - c);
-                int ay = Mathf.Abs(y - c);
-                bool core = ax + ay <= 2;
-                bool mainSlash = Mathf.Abs((x - c) - (y - c)) <= 0 && ax <= 5;
-                bool crossRay = (ax == 0 && ay <= c) || (ay == 0 && ax <= 4);
-                byte a = (core || mainSlash) ? (byte)255 : (crossRay ? (byte)195 : (byte)0);
-                px[y * size + x] = new Color32(255, 255, 255, a);
+                for (int x = 0; x < tileSize; x++)
+                {
+                    float dx = x - c;
+                    float dy = y - c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+
+                    float lobe = 2.9f
+                        + Mathf.Sin(ang * 3f + phaseA[t]) * 0.75f
+                        + Mathf.Cos(ang * 5f + phaseB[t]) * 0.55f;
+
+                    byte a = r <= lobe ? (byte)255 : (byte)0;
+                    if (a == 0)
+                    {
+                        for (int s = 0; s < 3; s++)
+                        {
+                            Vector2Int sat = satellites[t, s];
+                            if (x == sat.x && y == sat.y)
+                            {
+                                a = 245;
+                                break;
+                            }
+                        }
+                    }
+
+                    px[y * w + (xOff + x)] = new Color32(255, 255, 255, a);
+                }
             }
+        }
+
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        return tex;
+    }
+
+    /// <summary>
+    /// 4x4 완전 축 정렬 직사각형 도트 텍스처 (startSize3D와 조합해 가로/세로 직사각형 도트 표현).
+    /// </summary>
+    private static Texture2D CreateSolidPixelRectTexture()
+    {
+        const int size = 4;
+        Texture2D tex = NewPointTexture(size, size, "EnemyHit_InkRectTex");
+        Color32[] px = new Color32[size * size];
+        for (int i = 0; i < px.Length; i++)
+        {
+            px[i] = new Color32(255, 255, 255, 255);
         }
         tex.SetPixels32(px);
         tex.Apply(false, true);
         return tex;
     }
 
-    private static Texture2D CreateDiamondTexture()
-    {
-        const int size = 7;
-        Texture2D tex = NewPointTexture(size, "EnemyHit_DiamondTex");
-        Color32[] px = new Color32[size * size];
-        int c = size / 2;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                int dist = Mathf.Abs(x - c) + Mathf.Abs(y - c);
-                byte a = dist <= 1 ? (byte)255 : (dist <= c ? (byte)190 : (byte)0);
-                px[y * size + x] = new Color32(255, 255, 255, a);
-            }
-        }
-        tex.SetPixels32(px);
-        tex.Apply(false, true);
-        return tex;
-    }
-
-    private static Texture2D CreateRingTexture()
-    {
-        const int size = 20;
-        Texture2D tex = NewPointTexture(size, "EnemyHit_RingTex");
-        Color32[] px = new Color32[size * size];
-        float c = (size - 1) * 0.5f;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = x - c;
-                float dy = y - c;
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                byte a = (r >= 5.6f && r <= 8.8f) ? (byte)255 : ((r >= 4.8f && r <= 9.5f) ? (byte)135 : (byte)0);
-                px[y * size + x] = new Color32(255, 255, 255, a);
-            }
-        }
-        tex.SetPixels32(px);
-        tex.Apply(false, true);
-        return tex;
-    }
-
-    private static Texture2D CreateDropletTexture()
+    /// <summary>
+    /// 6x6 비회전 둥근 도트 잉크 방울 텍스처 (모서리 1px만 제거해 레트로 도트감 유지).
+    /// </summary>
+    private static Texture2D CreateInkDropletTexture()
     {
         const int size = 6;
-        Texture2D tex = NewPointTexture(size, "EnemyHit_DropletTex");
+        Texture2D tex = NewPointTexture(size, size, "EnemyHit_InkDropletTex");
         Color32[] px = new Color32[size * size];
         for (int y = 0; y < size; y++)
         {
@@ -725,9 +803,26 @@ public class EnemyHitParticles : MonoBehaviour
         return tex;
     }
 
-    private static Texture2D NewPointTexture(int size, string texName)
+    /// <summary>
+    /// 4x4 미세 정사각형 도트 텍스처.
+    /// </summary>
+    private static Texture2D CreateInkSpeckTexture()
     {
-        return new Texture2D(size, size, TextureFormat.RGBA32, false)
+        const int size = 4;
+        Texture2D tex = NewPointTexture(size, size, "EnemyHit_InkSpeckTex");
+        Color32[] px = new Color32[size * size];
+        for (int i = 0; i < px.Length; i++)
+        {
+            px[i] = new Color32(255, 255, 255, 255);
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        return tex;
+    }
+
+    private static Texture2D NewPointTexture(int width, int height, string texName)
+    {
+        return new Texture2D(width, height, TextureFormat.RGBA32, false)
         {
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp,
@@ -741,10 +836,7 @@ public class EnemyHitParticles : MonoBehaviour
         Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")
                         ?? Shader.Find("Sprites/Default")
                         ?? Shader.Find("Particles/Standard Unlit");
-        if (shader == null)
-        {
-            return null;
-        }
+        if (shader == null) return null;
 
         return new Material(shader)
         {
