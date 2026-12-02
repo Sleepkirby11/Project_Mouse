@@ -76,7 +76,7 @@ public class EnemyTrigger : MonoBehaviour
         EnemyStatus boss = FindBossInEnemies();
         if (boss != null)
         {
-            Vector3 restartPos = CalculateBossTriggerFrontPosition(other);
+            Vector3 restartPos = CalculateBossTriggerFrontPosition(other, boss);
             SaveManager.NotifyBossFightStarted(this, restartPos);
         }
         else
@@ -87,7 +87,7 @@ public class EnemyTrigger : MonoBehaviour
         StartCoroutine(ActivateRoutine());
     }
 
-    private Vector3 CalculateBossTriggerFrontPosition(Collider2D playerCollider)
+    private Vector3 CalculateBossTriggerFrontPosition(Collider2D playerCollider, EnemyStatus boss)
     {
         Vector3 playerPos = playerCollider.transform.position;
         BoxCollider2D triggerBox = GetComponent<BoxCollider2D>();
@@ -97,7 +97,10 @@ public class EnemyTrigger : MonoBehaviour
         }
 
         Bounds b = triggerBox.bounds;
-        bool enteredFromLeft = playerPos.x <= b.center.x;
+        // 플레이어가 빠른 이동/대시로 트리거 중심을 지나쳐 진입해도 보스 반대편(입구 앞)으로 스폰되도록 보스 위치 기준 우선 판별
+        bool enteredFromLeft = boss != null
+            ? boss.transform.position.x >= b.center.x
+            : playerPos.x <= b.center.x;
         float frontX = enteredFromLeft ? (b.min.x - 2.5f) : (b.max.x + 2.5f);
 
         Player playerComp = playerCollider.GetComponent<Player>();
