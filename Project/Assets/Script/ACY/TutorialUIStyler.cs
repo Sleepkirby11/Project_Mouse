@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,8 @@ public class TutorialUIStyler : MonoBehaviour
     private const float PadHorizontal = 42f;
     private const float BodyTopInset = 66f;
     private const float BodyBottomInset = 30f;
+    private const float SkipButtonWidth = 56f;
+    private const float SkipButtonHeight = 22f;
 
     // SettingsUIStyler / GuidePanel과 동일한 따뜻한 먹색·세피아 팔레트
     private static readonly Color InkTitleColor = new Color(0.22f, 0.12f, 0.10f, 1f);
@@ -32,6 +35,8 @@ public class TutorialUIStyler : MonoBehaviour
     private Text titleText;
     private Text statusText;
     private Text bodyText;
+    private Button skipButton;
+    private UnityEngine.Events.UnityAction currentSkipAction;
 
     private float settleTimer;
     private bool initialized;
@@ -209,6 +214,9 @@ public class TutorialUIStyler : MonoBehaviour
         bodyRt.offsetMax = new Vector2(-PadHorizontal, -BodyTopInset);
         bodyRt.localScale = Vector3.one;
 
+        // 6. 우측 하단 작은 Skip 버튼 (양피지 내부에 은은하게 배치)
+        EnsureSkipButton(rootRect);
+
         initialized = true;
     }
 
@@ -218,7 +226,9 @@ public class TutorialUIStyler : MonoBehaviour
         string stepTitle,
         string description,
         float initialProgress,
-        string statusLabel)
+        string statusLabel,
+        bool showSkip = false,
+        UnityEngine.Events.UnityAction onSkipClick = null)
     {
         if (!initialized) return;
 
@@ -252,6 +262,8 @@ public class TutorialUIStyler : MonoBehaviour
             statusText.color = InkSubtleColor;
             statusText.text = statusLabel ?? string.Empty;
         }
+
+        ConfigureSkipButton(showSkip ? onSkipClick : null);
 
         if (bodyText != null)
         {
@@ -287,6 +299,8 @@ public class TutorialUIStyler : MonoBehaviour
         {
             statusText.gameObject.SetActive(false);
         }
+
+        ConfigureSkipButton(null);
 
         if (bodyText != null)
         {
@@ -353,6 +367,97 @@ public class TutorialUIStyler : MonoBehaviour
 
         float targetHeight = Mathf.Max(CardMinHeight, BodyTopInset + BodyBottomInset + preferredHeight + 14f);
         rootRect.sizeDelta = new Vector2(CardWidth, targetHeight);
+    }
+
+    private void EnsureSkipButton(RectTransform parent)
+    {
+        Transform existing = parent.Find("Tut_SkipButton");
+        GameObject btnGo;
+        if (existing != null)
+        {
+            btnGo = existing.gameObject;
+        }
+        else
+        {
+            btnGo = new GameObject("Tut_SkipButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.layer = parent.gameObject.layer;
+            btnGo.transform.SetParent(parent, false);
+        }
+
+        RectTransform rt = btnGo.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.anchoredPosition = new Vector2(-36f, 16f);
+        rt.sizeDelta = new Vector2(SkipButtonWidth, SkipButtonHeight);
+
+        Image img = btnGo.GetComponent<Image>();
+        Sprite insetSprite = DisplaySettingsManager.GetInsetBoxSprite();
+        if (insetSprite != null)
+        {
+            img.sprite = insetSprite;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f;
+            img.color = Color.white;
+        }
+        else
+        {
+            img.color = new Color(0.92f, 0.85f, 0.74f, 0.85f);
+        }
+        img.raycastTarget = true;
+
+        skipButton = btnGo.GetComponent<Button>();
+        skipButton.targetGraphic = img;
+        skipButton.navigation = new Navigation { mode = Navigation.Mode.None };
+        ColorBlock cb = skipButton.colors;
+        cb.normalColor = new Color(1f, 1f, 1f, 0.70f);
+        cb.highlightedColor = Color.white;
+        cb.pressedColor = new Color(0.86f, 0.78f, 0.68f, 1f);
+        cb.selectedColor = cb.normalColor;
+        cb.disabledColor = new Color(0.85f, 0.85f, 0.85f, 0.5f);
+        cb.fadeDuration = 0.08f;
+        skipButton.colors = cb;
+        SettingsUIStyler.AttachButtonClickSound(skipButton);
+
+        TMP_FontAsset tmpFont = SettingsUIStyler.GetPixelTmpFont(parent.root);
+        TMP_Text skipLabel = SettingsUIStyler.EnsureTmpLabel(
+            rt,
+            "Tut_SkipLabel",
+            "Skip",
+            tmpFont,
+            14f,
+            InkSubtleColor,
+            new Vector2(0.5f, 0.5f),
+            Vector2.zero,
+            new Vector2(SkipButtonWidth, SkipButtonHeight),
+            TextAlignmentOptions.Center);
+        RectTransform labelRt = skipLabel.rectTransform;
+        labelRt.anchorMin = Vector2.zero;
+        labelRt.anchorMax = Vector2.one;
+        labelRt.offsetMin = Vector2.zero;
+        labelRt.offsetMax = Vector2.zero;
+
+        btnGo.SetActive(false);
+    }
+
+    private void ConfigureSkipButton(UnityEngine.Events.UnityAction onClick)
+    {
+        bool show = onClick != null;
+        if (skipButton == null) return;
+
+        if (currentSkipAction != null)
+        {
+            skipButton.onClick.RemoveListener(currentSkipAction);
+            currentSkipAction = null;
+        }
+        if (show)
+        {
+            currentSkipAction = onClick;
+            skipButton.onClick.AddListener(onClick);
+            skipButton.interactable = true;
+        }
+
+        skipButton.gameObject.SetActive(show);
     }
 
     private static Image GetOrCreateImage(string childName, RectTransform parent)

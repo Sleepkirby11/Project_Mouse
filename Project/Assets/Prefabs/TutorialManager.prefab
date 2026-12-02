@@ -81,7 +81,7 @@ MonoBehaviour:
     dialogueText: "[Tab]\uC744 \uB20C\uB7EC \uC2A4\uD0E0\uC2A4\uB97C \uBCC0\uACBD\uD558\uC138\uC694.\n\uC2A4\uD0E0\uC2A4\uAC04
       \uAD00\uACC4\uB294 [\uC124\uC815 - Guide]\uC5D0\uC11C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     condition: 5
-    targetCount: 2
+    targetCount: 1
     delayBeforeNext: 1.05
     closeOnComplete: 0
   - stepName: "\uC2A4\uD0AC"
@@ -109,5 +109,3 @@ MonoBehaviour:
     targetCount: 1
     delayBeforeNext: 1.15
     closeOnComplete: 1
-  stepCompleteClip: {fileID: 8300000, guid: 5f0d9f32e2c96c64d87c1e48cfe60cd0, type: 3}
-  stepCompleteVolumeScale: 1

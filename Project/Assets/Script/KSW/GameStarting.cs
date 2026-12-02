@@ -13,7 +13,10 @@ public class GameStarting : MonoBehaviour
 
     private GameObject continueButtonObj;
     private GameObject newGameWarningPanel;
+    private GameObject quitWarningPanel;
     private static Material cachedGrayscaleMat;
+
+    public bool IsQuitWarningOpen => quitWarningPanel != null && quitWarningPanel.activeSelf;
 
     void Awake()
     {
@@ -130,6 +133,7 @@ public class GameStarting : MonoBehaviour
         if (settingPanel != null) settingPanel.SetActive(false);
         if (licensePanel != null) licensePanel.SetActive(false);
         if (newGameWarningPanel != null) newGameWarningPanel.SetActive(false);
+        if (quitWarningPanel != null) quitWarningPanel.SetActive(false);
         if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
         if (GuidePanel != null) GuidePanel.SetActive(false);
     }
@@ -137,6 +141,13 @@ public class GameStarting : MonoBehaviour
     // 종료 버튼 누를 때 호출
     public void QuitGame()
     {
+        OpenQuitWarning();
+    }
+
+    public void ConfirmQuitGame()
+    {
+        CloseQuitWarning();
+
         Scene activeScene = SceneManager.GetActiveScene();
         if (activeScene.IsValid() && !GameManager.IsNonGameplayScene(activeScene.name))
         {
@@ -145,6 +156,34 @@ public class GameStarting : MonoBehaviour
 
         Debug.Log("게임 종료!");
         Application.Quit();
+    }
+
+    public void CloseQuitWarning()
+    {
+        if (quitWarningPanel != null)
+        {
+            quitWarningPanel.SetActive(false);
+        }
+        ClearEventSelection();
+    }
+
+    private void OpenQuitWarning()
+    {
+        Transform canvasTf = GetMenuCanvasTransform();
+        if (canvasTf != null && quitWarningPanel == null)
+        {
+            EnsureQuitWarningPanel(canvasTf);
+        }
+
+        if (quitWarningPanel != null)
+        {
+            quitWarningPanel.transform.SetAsLastSibling();
+            quitWarningPanel.SetActive(true);
+        }
+        else
+        {
+            ConfirmQuitGame();
+        }
     }
 
     // 설정창 열기/닫기
@@ -160,6 +199,7 @@ public class GameStarting : MonoBehaviour
         if (settingPanel != null) settingPanel.SetActive(false);
         if (licensePanel != null) licensePanel.SetActive(false);
         if (GuidePanel != null) GuidePanel.SetActive(false);
+        if (quitWarningPanel != null) quitWarningPanel.SetActive(false);
         if (GameManager.instance != null) GameManager.instance.PauseOnOff();
     }
 
@@ -172,6 +212,10 @@ public class GameStarting : MonoBehaviour
             if (KeyBindingPanel.HandleEscape())
             {
                 // 키 설정 패널에서 처리됨
+            }
+            else if (quitWarningPanel != null && quitWarningPanel.activeSelf)
+            {
+                CloseQuitWarning();
             }
             else if (newGameWarningPanel != null && newGameWarningPanel.activeSelf)
             {
@@ -445,217 +489,29 @@ public class GameStarting : MonoBehaviour
     private void EnsureNewGameWarningPanel(Transform canvasTf)
     {
         if (newGameWarningPanel != null) return;
-
-        Transform existing = canvasTf.Find("NewGameWarningPanel");
-        if (existing != null)
-        {
-            newGameWarningPanel = existing.gameObject;
-            return;
-        }
-
-        GameObject panelObj = new GameObject("NewGameWarningPanel", typeof(RectTransform), typeof(Image));
-        panelObj.layer = canvasTf.gameObject.layer;
-        panelObj.transform.SetParent(canvasTf, false);
-
-        RectTransform panelRt = panelObj.GetComponent<RectTransform>();
-        panelRt.anchorMin = Vector2.zero;
-        panelRt.anchorMax = Vector2.one;
-        panelRt.offsetMin = Vector2.zero;
-        panelRt.offsetMax = Vector2.zero;
-
-        Image backdropImg = panelObj.GetComponent<Image>();
-        backdropImg.color = new Color(0.06f, 0.05f, 0.05f, 0.74f);
-        backdropImg.raycastTarget = true;
-
-        GameObject boardObj = new GameObject("WarningBoard", typeof(RectTransform), typeof(Image));
-        boardObj.layer = panelObj.layer;
-        boardObj.transform.SetParent(panelObj.transform, false);
-
-        RectTransform boardRt = boardObj.GetComponent<RectTransform>();
-        boardRt.anchorMin = new Vector2(0.5f, 0.5f);
-        boardRt.anchorMax = new Vector2(0.5f, 0.5f);
-        boardRt.pivot = new Vector2(0.5f, 0.5f);
-        boardRt.anchoredPosition = Vector2.zero;
-        boardRt.sizeDelta = new Vector2(580f, 350f);
-
-        Image boardImg = boardObj.GetComponent<Image>();
-        Sprite parchment = SettingsUIStyler.GetParchmentFrameSprite();
-        if (parchment != null)
-        {
-            boardImg.sprite = parchment;
-            boardImg.type = Image.Type.Sliced;
-            boardImg.pixelsPerUnitMultiplier = 1f;
-            boardImg.color = Color.white;
-        }
-        else
-        {
-            boardImg.color = new Color(0.92f, 0.84f, 0.72f, 1f);
-        }
-
-        TMP_FontAsset tmpFont = SettingsUIStyler.GetPixelTmpFont(canvasTf);
-
-        CreateWarningTmpText(
-            boardObj.transform,
-            "TitleText",
-            "경고",
-            tmpFont,
-            34f,
-            new Color(0.58f, 0.14f, 0.12f, 1f),
-            new Vector2(0f, 118f),
-            new Vector2(460f, 46f));
-
-        GameObject ruleObj = new GameObject("HeaderRule", typeof(RectTransform), typeof(Image));
-        ruleObj.layer = boardObj.layer;
-        ruleObj.transform.SetParent(boardObj.transform, false);
-        RectTransform ruleRt = ruleObj.GetComponent<RectTransform>();
-        ruleRt.anchorMin = new Vector2(0.5f, 0.5f);
-        ruleRt.anchorMax = new Vector2(0.5f, 0.5f);
-        ruleRt.pivot = new Vector2(0.5f, 0.5f);
-        ruleRt.anchoredPosition = new Vector2(0f, 82f);
-        ruleRt.sizeDelta = new Vector2(460f, 3f);
-        Image ruleImg = ruleObj.GetComponent<Image>();
-        ruleImg.color = new Color(0.49f, 0.32f, 0.21f, 0.55f);
-        ruleImg.raycastTarget = false;
-
-        TMP_Text messageText = CreateWarningTmpText(
-            boardObj.transform,
-            "MessageText",
-            "저장된 데이터가 사라집니다.\n새로 시작하시겠습니까?",
-            tmpFont,
-            24f,
-            new Color(0.22f, 0.12f, 0.10f, 1f),
-            new Vector2(0f, 6f),
-            new Vector2(480f, 110f));
-        messageText.lineSpacing = 8f;
-        messageText.textWrappingMode = TextWrappingModes.Normal;
-
         Transform frameTf = settingPanel != null ? settingPanel.transform.Find("Scroll View") : null;
-        Sprite normalBtnSprite = SettingsUIStyler.GetButtonSprite(frameTf);
-        Sprite dangerBtnSprite = SettingsUIStyler.FindSpriteByName("Chroma_Button_Red")
-            ?? SettingsUIStyler.FindSpriteByName("Chroma_Button_Danger")
-            ?? normalBtnSprite;
-
-        CreateWarningButton(
-            boardObj.transform,
-            "YesButton",
-            "예",
-            new Vector2(-120f, -104f),
-            new Vector2(200f, 62f),
-            normalBtnSprite,
-            tmpFont,
-            new Color(0.22f, 0.12f, 0.10f, 1f),
-            useOutline: false,
-            Color.clear,
-            ConfirmStartNewGame);
-
-        CreateWarningButton(
-            boardObj.transform,
-            "NoButton",
-            "아니오",
-            new Vector2(120f, -104f),
-            new Vector2(200f, 62f),
-            dangerBtnSprite,
-            tmpFont,
-            new Color(0.98f, 0.92f, 0.88f, 1f),
-            useOutline: true,
-            new Color(0.24f, 0.10f, 0.09f, 0.9f),
-            CloseNewGameWarning);
-
-        panelObj.SetActive(false);
-        newGameWarningPanel = panelObj;
+        newGameWarningPanel = SettingsUIStyler.EnsureConfirmDialogPanel(
+            canvasTf,
+            "NewGameWarningPanel",
+            "경고",
+            "저장된 데이터가 사라집니다.\n새로 시작하시겠습니까?",
+            ConfirmStartNewGame,
+            CloseNewGameWarning,
+            frameTf);
     }
 
-    private static TMP_Text CreateWarningTmpText(
-        Transform parent,
-        string name,
-        string text,
-        TMP_FontAsset font,
-        float fontSize,
-        Color color,
-        Vector2 anchoredPos,
-        Vector2 sizeDelta)
+    private void EnsureQuitWarningPanel(Transform canvasTf)
     {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.layer = parent.gameObject.layer;
-        go.transform.SetParent(parent, false);
-
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = anchoredPos;
-        rt.sizeDelta = sizeDelta;
-
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) tmp.font = font;
-        tmp.text = text;
-        tmp.fontSize = fontSize;
-        tmp.color = color;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.raycastTarget = false;
-        return tmp;
-    }
-
-    private static void CreateWarningButton(
-        Transform parent,
-        string name,
-        string label,
-        Vector2 anchoredPos,
-        Vector2 size,
-        Sprite sprite,
-        TMP_FontAsset font,
-        Color textColor,
-        bool useOutline,
-        Color outlineColor,
-        UnityEngine.Events.UnityAction onClick)
-    {
-        GameObject btnObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        btnObj.layer = parent.gameObject.layer;
-        btnObj.transform.SetParent(parent, false);
-
-        RectTransform rt = btnObj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = anchoredPos;
-        rt.sizeDelta = size;
-
-        Image img = btnObj.GetComponent<Image>();
-        if (sprite != null)
-        {
-            img.sprite = sprite;
-            img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 1f;
-        }
-        img.color = Color.white;
-
-        Button btn = btnObj.GetComponent<Button>();
-        btn.targetGraphic = img;
-        btn.navigation = new Navigation { mode = Navigation.Mode.None };
-        btn.onClick.AddListener(onClick);
-        SettingsUIStyler.AttachButtonClickSound(btn);
-
-        TMP_Text labelTmp = CreateWarningTmpText(
-            btnObj.transform,
-            "Label",
-            label,
-            font,
-            26f,
-            textColor,
-            Vector2.zero,
-            size);
-
-        RectTransform labelRt = labelTmp.rectTransform;
-        labelRt.anchorMin = Vector2.zero;
-        labelRt.anchorMax = Vector2.one;
-        labelRt.offsetMin = Vector2.zero;
-        labelRt.offsetMax = Vector2.zero;
-
-        if (useOutline)
-        {
-            labelTmp.outlineColor = outlineColor;
-            labelTmp.outlineWidth = 0.16f;
-        }
+        if (quitWarningPanel != null) return;
+        Transform frameTf = settingPanel != null ? settingPanel.transform.Find("Scroll View") : null;
+        quitWarningPanel = SettingsUIStyler.EnsureConfirmDialogPanel(
+            canvasTf,
+            "QuitWarningPanel",
+            "경고",
+            "정말 게임을 종료하시겠습니까?",
+            ConfirmQuitGame,
+            CloseQuitWarning,
+            frameTf);
     }
 
     private static void ClearEventSelection()
