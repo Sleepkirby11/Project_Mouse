@@ -123,16 +123,7 @@ public class FireGear : MonoBehaviour, IBossAttackDisappearable
         if (anim != null) anim.enabled = false;
 
         fadeRoutine = StartCoroutine(BossAttackDisappearHelper.FadeOutAndReturnRoutine(
-            GetPoolTargetObject(), srs, BossAttackDisappearHelper.DefaultFadeDuration, poolKey));
-    }
-
-    private GameObject GetPoolTargetObject()
-    {
-        if (transform.parent != null && transform.parent.GetComponent<PoolingManager>() == null)
-        {
-            return transform.parent.gameObject;
-        }
-        return gameObject;
+            BossAttackDisappearHelper.GetPoolRootObject(transform), srs, BossAttackDisappearHelper.DefaultFadeDuration, poolKey));
     }
     #endregion
 
@@ -178,7 +169,7 @@ public class FireGear : MonoBehaviour, IBossAttackDisappearable
     #region Animation Events
     public void OnAnimationEnd()
     {
-        PoolingManager.Instance.Return(poolKey, GetPoolTargetObject());
+        PoolingManager.Instance.Return(poolKey, BossAttackDisappearHelper.GetPoolRootObject(transform));
     }
     #endregion
 

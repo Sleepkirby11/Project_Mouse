@@ -153,7 +153,7 @@ public class IceHammer : MonoBehaviour, IDamageable, IBossAttackDisappearable
 
         PoolingManager.Instance.Return(
             poolKey,
-            gameObject);
+            BossAttackDisappearHelper.GetPoolRootObject(transform));
     }
 
     private IEnumerator FadeAndReturnRoutine()
@@ -182,7 +182,7 @@ public class IceHammer : MonoBehaviour, IDamageable, IBossAttackDisappearable
         }
 
         // 완전히 페이드아웃되면 오브젝트 풀에 반환
-        PoolingManager.Instance.Return(poolKey, gameObject);
+        PoolingManager.Instance.Return(poolKey, BossAttackDisappearHelper.GetPoolRootObject(transform));
     }
 
     private Vector3 ResolveHammerVisualCenter()

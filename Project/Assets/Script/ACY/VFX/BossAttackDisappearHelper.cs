@@ -55,6 +55,16 @@ public static class BossAttackDisappearHelper
         }
     }
 
+    public static GameObject GetPoolRootObject(Transform target)
+    {
+        if (target == null) return null;
+        if (target.parent != null && target.parent.GetComponent<PoolingManager>() == null)
+        {
+            return target.parent.gameObject;
+        }
+        return target.gameObject;
+    }
+
     public static void ResetSpriteAlphas(SpriteRenderer[] srs)
     {
         if (srs == null) return;
