@@ -210,6 +210,10 @@ public class ZoneManager : MonoBehaviour
                 playerComp.isCanMove = true;
                 playerComp.inputVec = Vector2.zero;
                 playerComp.SetFacingRight(saveData.facingRight);
+                if (saveData.hasJumpCount)
+                {
+                    playerComp.jumpCount = Mathf.Clamp(saveData.jumpCount, 0, 2);
+                }
                 if (playerComp.BlackBG != null)
                 {
                     playerComp.BlackBG.SetActive(false);
