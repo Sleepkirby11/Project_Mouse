@@ -76,7 +76,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 251
   m_Sprite: {fileID: -369528537056434124, guid: f2e857ba881083347900bfd117aeae12, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -167,6 +167,9 @@ MonoBehaviour:
   mapCenter: {x: 461, y: 100}
   mapRange: {x: 30, y: 10}
   spawnInvincibleTime: 2
+  invincibleMinAlpha: 0.25
+  invincibleMaxAlpha: 0.8
+  invincibleBlinkSpeed: 16
   roamDuration: 8
   returnSpeed: 12
   returnArrivalDistance: 0.3
@@ -218,6 +221,10 @@ MonoBehaviour:
   isBoss: 0
   bossName: 
   bossNameColor: {r: 0, g: 0, b: 0, a: 0}
+  overrideCutsceneTiming: 0
+  cutscenePanToBossDuration: 0.6
+  cutsceneHoldOnBossDuration: 1.1
+  cutscenePanToPlayerDuration: 0.6
 --- !u!95 &5100797649037347613
 Animator:
   serializedVersion: 7

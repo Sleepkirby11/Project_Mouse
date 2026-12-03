@@ -267,7 +267,7 @@ public class Paint : MonoBehaviour
                         SkillHitParticles.SpawnBlueShockHit(targetCenter, targetRadius, collision.transform);
                         if (stunnable != null)
                         {
-                            stunnable.ApplyStun(3);
+                            stunnable.ApplyStun(1.5f);
                         }
                     }
                     else if (playerStatus.currentStance == PlayerStatus.Stance.White)
