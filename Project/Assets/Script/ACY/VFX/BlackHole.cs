@@ -28,6 +28,8 @@ public class BlackHole : MonoBehaviour, IBossAttackDisappearable
     private AudioSource audioSource;
     private SpriteRenderer[] srs;
     private bool isDisposing;
+    private static readonly System.Collections.Generic.List<BlackHole> activeSoundBlackHoles = new System.Collections.Generic.List<BlackHole>();
+    private static BlackHole currentSoundOwner;
     #endregion
 
     private void Awake()
@@ -164,7 +166,21 @@ public class BlackHole : MonoBehaviour, IBossAttackDisappearable
     #region Audio Management
     private void PlayBlackHoleSound()
     {
-        if (AudioManager.instance == null || audioSource == null) return;
+        if (AudioManager.instance == null || audioSource == null || isDisposing) return;
+
+        if (!activeSoundBlackHoles.Contains(this))
+        {
+            activeSoundBlackHoles.Add(this);
+        }
+
+        if (currentSoundOwner != null && currentSoundOwner != this &&
+            currentSoundOwner.gameObject.activeInHierarchy &&
+            !currentSoundOwner.isDisposing &&
+            currentSoundOwner.audioSource != null &&
+            currentSoundOwner.audioSource.isPlaying)
+        {
+            return;
+        }
 
         int sfxIndex = (int)AudioManager.SFX.RGB_BlackHole;
         if (AudioManager.instance.sfxClips == null || sfxIndex < 0 || sfxIndex >= AudioManager.instance.sfxClips.Length)
@@ -173,6 +189,7 @@ public class BlackHole : MonoBehaviour, IBossAttackDisappearable
             return;
         }
 
+        currentSoundOwner = this;
         var sfxData = AudioManager.instance.sfxClips[sfxIndex];
         audioSource.clip = sfxData.clip;
         float globalVol = GameManager.instance != null ? GameManager.instance.sfxVolume : AudioManager.instance.sfxVolume;
@@ -182,9 +199,28 @@ public class BlackHole : MonoBehaviour, IBossAttackDisappearable
 
     private void StopBlackHoleSound()
     {
+        activeSoundBlackHoles.Remove(this);
+
         if (audioSource != null && audioSource.isPlaying)
         {
             audioSource.Stop();
+        }
+
+        if (currentSoundOwner == this)
+        {
+            currentSoundOwner = null;
+            for (int i = activeSoundBlackHoles.Count - 1; i >= 0; i--)
+            {
+                BlackHole candidate = activeSoundBlackHoles[i];
+                if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.isDisposing)
+                {
+                    activeSoundBlackHoles.RemoveAt(i);
+                    continue;
+                }
+
+                candidate.PlayBlackHoleSound();
+                break;
+            }
         }
     }
     #endregion

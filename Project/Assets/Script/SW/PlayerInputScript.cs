@@ -110,7 +110,7 @@ public class PlayerInputScript : MonoBehaviour
         //이동 키 변화 감지 시 true
         player.isCanMove = true;
         //이동 제한 조건식
-        if (player.status.HP <= 0 || !player.status.CanMove)
+        if (player.status.HP <= 0 || !player.status.CanMove || player.IsGrounded())
         {
             return;
         }
@@ -561,6 +561,10 @@ public class PlayerInputScript : MonoBehaviour
     public void ActionGuideLine(InputAction.CallbackContext context)
     {
         if (!EnsurePlayerReady() || player.guideLine == null) return;
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
+        {
+            return;
+        }
 
         if(context.started)
         {

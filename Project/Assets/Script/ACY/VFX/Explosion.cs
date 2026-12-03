@@ -10,8 +10,8 @@ public class Explosion : MonoBehaviour, IBossAttackDisappearable
     private Animator anim;
     private SpriteRenderer[] srs;
     private bool isDisposing;
-    private static float lastPlayTime = 0f;
-    private const float SOUND_COOLDOWN = 0.15f;
+    private static float lastPlayTime = -1f;
+    private const float SOUND_COOLDOWN = 0.25f;
 
     private void Awake()
     {
