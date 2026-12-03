@@ -94,7 +94,7 @@ sequenceDiagram
      - 스킬 적중이면 `TakeDamage()` 직전에 `enemyStatus.SuppressNextHitParticle()`를 호출해 일반 피격 파티클을 억제하고 스탠스별 스킬 효과 발동:
        - **Red**: 2배 이상 강화 배율(데미지 공식 반영) + `SkillHitParticles.SpawnRedPowerHit`
        - **Green**: `playerStatus.Heal(2)` + `SkillHitParticles.SpawnGreenHealHit` (베지어 흡수 오브)
-       - **Blue**: `IStunnable.ApplyStun(3)` (3초 스턴) + `SkillHitParticles.SpawnBlueShockHit`
+       - **Blue**: `IStunnable.ApplyStun(1.5f)` (1.5초 스턴) + `SkillHitParticles.SpawnBlueShockHit`
        - **White**: `SkillHitParticles.SpawnWhiteSkillHit`
 
 ### 1.2 잉크 소모 · 자동 충전 알고리즘 (`PlayerStatus.cs`, `Player.cs`, `PlayerInputScript.cs`)
@@ -173,7 +173,7 @@ $$\text{damage} = \left\lfloor \text{status.damage} \times \Big(1.0 + \mathbb{I}
    - **4종 패턴**: ① 3갈래 유도 `FireArrow`(Blue 스탠스 공격/커서로 파훼 가능) ② 보스 공전 후 고속 직선 발사 `MagicOrb`(3~4개) ③ 타 포인트 분신 소환 + 2s 캐스팅 `Meteor` 3웨이브(본체 피격 시 캐스팅 캔슬 & 2s 스턴) ④ 무적 투명화 후 90° Smoothstep 회전 `LaserCross`(분노 시 역회전 추가).
    - **페이즈**: HP ≤ 50% **분노**(2연발 화살, 4구체, 레이저 왕복), HP ≤ 10% **1회성 발악**(중앙 이동 + 무적 + 4초간 4줄기 `+14°` 회전 회오리 탄막).
 
-2. **Blue Boss (`BlueBossController`, `BlueBossFlip`, `IcePlatform`)**
+2. **Blue Boss (`BossController` [`BlueBossController.cs`], `BlueBossFlip`)**
    - **상시 병렬 패턴**: 전투 내내 3초마다 플레이어 인근 하향 레이캐스트 지점에 에어본 `WaterSpout` 스폰.
    - **페이즈**: 1페이즈(HP > 50%, 할퀴기 / 돌진→휴식 50:50), 2페이즈(50~10%, 할퀴기 / **2연속 돌진→휴식** / 45° 대각 `BoxCast` 조준 `BlueLaser` 1/3 균등), 3페이즈(HP ≤ 10% 발악).
    - **핵심 알고리즘**:
@@ -236,7 +236,7 @@ $$\text{damage} = \left\lfloor \text{status.damage} \times \Big(1.0 + \mathbb{I}
   - `jumpCount`(`2 → 1 → 0`) 기반 **지상 1회 점프 + 공중 1회 대시** 구조 (`ActionJump`는 `jumpCount > 1`일 때만 `AddForceY(jumpForce, Impulse)`).
   - 점프 키 릴리즈 시 상승 중(`vy > 0 && jumpCount >= 1`)이면 `linearVelocityY = 0`으로 **가변 점프 높이** 구현.
   - 급강하(`ActionDown`) 시 `vy = min(vy, -speed * 2)`.
-  - 착지 판정: `Physics2D.BoxCast(..., Vector2.down, 0.25f, "Ground"|"PlayerGround")` + `OnCollisionEnter2D` 윗면 법선(`normal.y > 0.5f`) 보완. 발판 끝에서 걸어 떨어지면 `jumpCount = 1`로 강등되어 공중 대시만 가능해집니다.
+  - 착지 판정: `Physics2D.BoxCast(..., Vector2.down, 0.3f, "Ground"|"PlayerGround")` + `OnCollisionEnter2D` 윗면 법선(`normal.y > 0.5f`) 보완. 발판 끝에서 걸어 떨어지면 `jumpCount = 1`로 강등되어 공중 대시만 가능해집니다.
 - **공중 대시 & `DashVFX`**:
   - 공중(`jumpCount == 1`)에서 키 홀드 시 플레이어→마우스 `LineRenderer` 미리보기 표시, 릴리즈 시 `linearVelocity = 0` 후 마우스 방향으로 `AddForce(dir * dashForce, Impulse)` 발사(`jumpCount = 0`, 무적 없음, 일반 물리 충돌). `DashVFX`가 속도 벡터 `Atan2` 방향으로 풍압 링을 회전시킵니다.
 - **전투 상태 및 상태이상 (`PlayerStatus.cs`)**:
