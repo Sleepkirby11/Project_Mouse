@@ -77,7 +77,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 250
+  m_SortingOrder: 100
   m_Sprite: {fileID: 3934941556506603280, guid: d9029e178765aad43ba4f5bd2c8b9935, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -173,7 +173,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   slamDamage: 5
-  stabDamage: 2
+  stabDamage: 1
   stabCooldown: 5
   meleeRate: 1.5
   projectilePoolKey: MantisProjectile
