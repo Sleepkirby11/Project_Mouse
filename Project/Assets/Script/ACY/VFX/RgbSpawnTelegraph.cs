@@ -158,8 +158,8 @@ public class RgbSpawnTelegraph : MonoBehaviour
         else
         {
             // IceHammer.prefab 첫 프레임(sprite-sheet_0: 256x128 @ 16 PPU, pivot 0.5,0.5)의
-            // 실제 얼음 망치 헤드(-5.25, +2.15) 위치에 맞춰 응집 및 폭발 포커스 정렬
-            burstLocalCenter = new Vector3(-5.15f, 1.95f, 0f);
+            // 실제 얼음 망치 헤드(-4.45, +1.37) 위치에 맞춰 응집 및 폭발 포커스 정렬
+            burstLocalCenter = new Vector3(-4.45f, 1.37f, 0f);
             BuildIceHammerGatherData(pixelCount: 72, diamondCount: 74);
         }
     }
@@ -254,7 +254,7 @@ public class RgbSpawnTelegraph : MonoBehaviour
         bool isOutline = UnityEngine.Random.value < outlineBias;
         Vector2 target = SampleIceHammerPoint(isOutline);
 
-        Vector2 hammerAnchor = new Vector2(-4.85f, 0.45f);
+        Vector2 hammerAnchor = new Vector2(-4.45f, 0.03f);
         Vector2 radialDir = target - hammerAnchor;
         if (radialDir.sqrMagnitude < 0.001f)
         {
@@ -284,14 +284,14 @@ public class RgbSpawnTelegraph : MonoBehaviour
     private static Vector2 SampleIceHammerPoint(bool onOutline)
     {
         // sprite-sheet_0(256x128 @ 16 PPU, 중심 피벗) 기준 실제 형태:
-        // 1) 좌상단 가시형 얼음 결정 헤드: 중심 (-5.25, +2.10), 반경 ~1.55 (비대칭 뾰족 스파이크)
-        // 2) 대각선 자루: (-5.10, +1.25) -> (-4.12, -2.35)
-        // 3) 하단 4각 별 폼멜: (-4.22, -1.85)
+        // 1) 좌상단 가시형 얼음 결정 헤드: 중심 (-4.45, +1.37), 반경 ~1.55 (비대칭 뾰족 스파이크)
+        // 2) 대각선 자루: (-4.38, +0.65) -> (-3.71, -2.36)
+        // 3) 하단 4각 별 폼멜: (-3.73, -2.28)
         float roll = UnityEngine.Random.value;
 
         if (roll < 0.72f)
         {
-            Vector2 headCenter = new Vector2(-5.25f, 2.10f);
+            Vector2 headCenter = new Vector2(-4.45f, 1.37f);
             float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
 
             // 위쪽/좌우로 뾰족하게 뻗는 10개 얼음 가시 실루엣
@@ -315,8 +315,8 @@ public class RgbSpawnTelegraph : MonoBehaviour
 
         if (roll < 0.91f)
         {
-            Vector2 shaftTop = new Vector2(-5.08f, 1.20f);
-            Vector2 shaftBottom = new Vector2(-4.12f, -2.35f);
+            Vector2 shaftTop = new Vector2(-4.38f, 0.65f);
+            Vector2 shaftBottom = new Vector2(-3.71f, -2.36f);
             float t = UnityEngine.Random.value;
             Vector2 dir = (shaftBottom - shaftTop).normalized;
             Vector2 perp = new Vector2(-dir.y, dir.x);
@@ -329,7 +329,7 @@ public class RgbSpawnTelegraph : MonoBehaviour
         }
 
         // 하단 4각 십자/다이아 별 폼멜
-        Vector2 pommelCenter = new Vector2(-4.22f, -1.85f);
+        Vector2 pommelCenter = new Vector2(-3.73f, -2.28f);
         bool horizontalArm = UnityEngine.Random.value < 0.5f;
         float arm = UnityEngine.Random.Range(-0.46f, 0.46f);
         float thickness = UnityEngine.Random.Range(-0.07f, 0.07f);
