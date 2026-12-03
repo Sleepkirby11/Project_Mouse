@@ -892,7 +892,7 @@ public class TutorialManager : MonoBehaviour
     private void OnGroundCreated(float trailLength)
     {
         if (!IsCurrentCondition(TutorialCondition.MakeGround)) return;
-        if (trailLength < 0.55f) return;
+        if (trailLength <= 0f) return;
         currentActionCount++;
     }
 
