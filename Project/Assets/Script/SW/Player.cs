@@ -268,7 +268,7 @@ public class Player : MonoBehaviour
     {
         if (col == null) return false;
         return Physics2D.BoxCast
-            (transform.position, col.size, 0f, Vector2.down, 0.25f, LayerMask.GetMask("Ground", "PlayerGround"));
+            (transform.position, col.size, 0f, Vector2.down, 0.3f, LayerMask.GetMask("Ground", "PlayerGround"));
     }
 
     //착지 판정 검사
@@ -314,7 +314,6 @@ public class Player : MonoBehaviour
                 anim.SetBool("IsFalling", true);
                 return;
             }
-
             JumpAnimUpdate(false);
             anim.SetBool("IsFalling", true);
         }
