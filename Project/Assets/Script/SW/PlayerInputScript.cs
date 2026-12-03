@@ -561,6 +561,10 @@ public class PlayerInputScript : MonoBehaviour
     public void ActionGuideLine(InputAction.CallbackContext context)
     {
         if (!EnsurePlayerReady() || player.guideLine == null) return;
+        if (GameManager.instance != null && (GameManager.instance.isSetting || GameManager.instance.IsTransitioning))
+        {
+            return;
+        }
 
         if(context.started)
         {
