@@ -92,6 +92,11 @@ public class BossSpirit : MonoBehaviour, IHitReaction
             }
         }
 
+        if (enemyStatus != null && enemyStatus.isStunned)
+        {
+            return;
+        }
+
         if (state == SpiritState.Roaming)
         {
             roamTimer -= Time.deltaTime;
