@@ -332,7 +332,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   warningTime: 1
   spawnInterval: 3
-  birdGap: 2
+  birdGap: 1.4165733
   spawnX: 490
   minY: 80
   maxY: 90
