@@ -77,7 +77,7 @@ MonoBehaviour:
   posRecordInterval: 0.6
   firePoint: {fileID: 2730079636554140121}
   bulletFirePoint: {fileID: 8501819645430792203}
-  hammerOffsetX: -5
+  hammerOffsetX: -3.5
   hammerOffsetY: 4
   blackHolePoolKey: BlackHole
   blackHoleSpawnPoints:
