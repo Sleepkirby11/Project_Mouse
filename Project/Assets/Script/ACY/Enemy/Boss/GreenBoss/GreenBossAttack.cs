@@ -21,7 +21,7 @@ public class GreenBossAttack : MonoBehaviour, IHitReaction
     [Header("새 소환 설정")]
     [SerializeField] private float warningTime = 1.0f;    // 경고선이 깜빡이는 시간
     [SerializeField] private float spawnInterval = 3.0f;  // 새 소환 주기
-    [SerializeField] private float birdGap = 1.5f;        // 새 간격
+    [SerializeField] private float birdGap = 1.4165733f;  // 새 간격 (콜라이더/경고 이펙트 높이와 일치)
     [SerializeField] private float spawnX = 15f;          // 화면 오른쪽 끝 (새가 생성될 X 좌표)
     [SerializeField] private float minY = -4f;            // 새가 생성될 최소 Y 좌표
     [SerializeField] private float maxY = 4f;            // 새가 생성될 최대 Y 좌표
@@ -225,11 +225,12 @@ public class GreenBossAttack : MonoBehaviour, IHitReaction
                 yield return null;
             }
 
-            float centerY = Random.Range(minY + birdGap, maxY - birdGap);
+            float gap = birdGap;
+            float centerY = Random.Range(minY + gap, maxY - gap);
 
             for (int i = 0; i < 3; i++)
             {
-                float spawnY = centerY + ((i - 1) * birdGap);
+                float spawnY = centerY + ((i - 1) * gap);
                 Vector3 spawnPosition = new Vector3(spawnX, spawnY, 0f);
 
                 GameObject birdObj = PoolingManager.Instance.Get("GreenBossBird", spawnPosition, Quaternion.identity);
@@ -239,6 +240,16 @@ public class GreenBossAttack : MonoBehaviour, IHitReaction
                     Bird bird = birdObj.GetComponent<Bird>();
                     if (bird != null)
                     {
+                        if (i == 0)
+                        {
+                            float exactHeight = bird.GetWarningHeight();
+                            if (exactHeight > 0f)
+                            {
+                                gap = exactHeight;
+                                centerY = Mathf.Clamp(centerY, minY + gap, maxY - gap);
+                                birdObj.transform.position = new Vector3(spawnX, centerY - gap, 0f);
+                            }
+                        }
                         bird.Init(warningTime);
                     }
                 }
