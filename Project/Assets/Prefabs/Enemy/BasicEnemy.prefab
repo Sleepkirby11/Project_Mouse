@@ -92,7 +92,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
@@ -113,10 +113,14 @@ MonoBehaviour:
   moveSpeed: 2.5
   patrolRange: 5
   stopDistance: 1
-  detectionRadius: 6
+  detectionRadius: 12
   targetLayer:
     serializedVersion: 2
     m_Bits: 64
+  wallCheckDistance: 0.2
+  wallLayer:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!114 &4848669538979294272
 MonoBehaviour:
   m_ObjectHideFlags: 0
